@@ -9,6 +9,7 @@ const publicacionesRoutes = require("./routes/publicaciones.routes");
 const imagenesRoutes = require("./routes/imagenes.routes");
 const usuariosRoutes = require("./routes/usuarios.routes");
 const { servirArchivoImagen } = require("./controllers/imagenController");
+const { actualizarUsuarioSesion } = require("./middlewares/authMiddleware");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -21,6 +22,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
 // Configuración de sesiones
+// CSS es publico y no necesita consultar la cuenta.
+app.use("/css", express.static(path.join(__dirname, "public/css")));
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "fotaza2_secret_desarrollo",
@@ -29,6 +33,8 @@ app.use(
   })
 );
 
+app.use(actualizarUsuarioSesion);
+
 // Middleware propio para que todas las vistas PUG sepan si hay usuario logueado
 app.use((req, res, next) => {
   res.locals.usuario = req.session.usuario || null;
@@ -36,8 +42,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Solo CSS es público sin autorización. Los uploads nunca pasan por static.
-app.use("/css", express.static(path.join(__dirname, "public/css")));
+// Los uploads siempre pasan por la comprobacion de sesion y permisos.
 app.use("/uploads/imagenes", servirArchivoImagen);
 
 // Rutas

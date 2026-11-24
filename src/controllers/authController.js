@@ -52,14 +52,22 @@ async function procesarLogin(req, res) {
       });
     }
 
+    // El nuevo identificador evita reutilizar la sesion anterior al login.
+    await new Promise((resolve, reject) => {
+      req.session.regenerate((error) => error ? reject(error) : resolve());
+    });
+
     req.session.usuario = {
       id_usuario: usuario.id_usuario,
       nombre: usuario.nombre,
       apellido: usuario.apellido,
       email: usuario.email,
-      rol: usuario.rol ? usuario.rol.nombre : "usuario",
+      rol: usuario.rol ? usuario.rol.nombre : null,
     };
 
+    await new Promise((resolve, reject) => {
+      req.session.save((error) => error ? reject(error) : resolve());
+    });
     res.redirect("/");
   } catch (error) {
     console.error("Error al iniciar sesión:", error);
@@ -74,6 +82,7 @@ function cerrarSesion(req, res) {
       return res.status(500).send("Error al cerrar sesión");
     }
 
+    res.clearCookie("connect.sid", { path: "/" });
     res.redirect("/login");
   });
 }

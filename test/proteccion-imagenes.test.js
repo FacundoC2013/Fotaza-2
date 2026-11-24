@@ -12,6 +12,10 @@ require.cache[dotenvPath] = { id: dotenvPath, filename: dotenvPath, loaded: true
 let estado = "activa";
 let permiteEditar = true;
 let escrituras = 0;
+let seguimientos = 0;
+let consultasCuenta = 0;
+let estadoCuenta = "activo";
+let fallaCuenta = false;
 let idUsuarioLogin = 1;
 let comentariosAbiertos = true;
 const rutas = [
@@ -46,10 +50,20 @@ const models = {
   Usuario: {
     async findOne() { return { id_usuario: idUsuarioLogin, nombre: "Autor", apellido: "Demo",
       rol: { nombre: "usuario" }, contrasenia_hash: await bcrypt.hash("clave-test", 4) }; },
-    async findByPk(id, options) { return instancia({ id_usuario: 1, nombre: "Autor", apellido: "Demo",
+    async findByPk(id, options) {
+      if (options.attributes && options.attributes.includes("estado")) {
+        consultasCuenta++;
+        if (fallaCuenta) throw new Error("Fallo simulado de MySQL");
+        return { id_usuario: Number(id), estado: estadoCuenta,
+          nombre: "Autor", apellido: "Demo", rol: { nombre: "usuario" } };
+      }
+      if (!options.include) return { id_usuario: Number(id), nombre: "Otro", apellido: "Demo" };
+      return instancia({ id_usuario: 1, nombre: "Autor", apellido: "Demo",
       publicaciones: coincideEstado(options.include[0].where.estado) ? [publicacion()] : [] }); },
   },
-  Seguidor: { async count() { return 0; }, async findOne() { return null; },
+  Seguidor: { async findOrCreate() { seguimientos++; return [{}, true]; },
+    async destroy() { seguimientos--; return 1; },
+    async count() { return 0; }, async findOne() { return null; },
     async findAll() { return [{ id_seguido: 1 }]; } },
   Comentario: { async create() { escrituras++; } },
   Valoracion: { async findOne() { return null; }, async create() { escrituras++; } },
@@ -76,6 +90,7 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
     assert.ok((await res.arrayBuffer()).byteLength > 0);
     await verificar(rutas[0], 200, { method: "HEAD" });
     await verificar("/css/styles.css", 200);
+    assert.equal(consultasCuenta, 0);
   });
   await t.test("copyright anónimo y caminos alternativos", async () => {
     await verificar(rutas[1], 403);
@@ -94,6 +109,28 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
     cookie = res.headers.get("set-cookie").split(";")[0];
     await verificar(rutas[1], 200, { headers: { Cookie: cookie } });
     await verificar(rutas[0], 200, { headers: { Cookie: cookie } });
+  });
+  await t.test("CSS autenticado evita consultas incluso si MySQL falla", async () => {
+    const antes = consultasCuenta;
+    fallaCuenta = true;
+    try {
+      await verificar("/css/styles.css", 200, { headers: { Cookie: cookie } });
+      assert.equal(consultasCuenta, antes);
+    } finally {
+      fallaCuenta = false;
+    }
+  });
+  await t.test("cuenta inactivada pierde el acceso a imagenes con copyright", async () => {
+    estadoCuenta = "inactivo";
+    const res = await verificar(rutas[1], 302, { headers: { Cookie: cookie } });
+    assert.equal(res.headers.get("location"), "/login");
+    assert.match(res.headers.get("set-cookie"), /connect.sid=;.*Expires=/);
+    estadoCuenta = "activo";
+    await verificar(rutas[1], 403, { headers: { Cookie: cookie } });
+    const login = await verificar("/login", 302, { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "email=demo&password=clave-test" });
+    cookie = login.headers.get("set-cookie").split(";")[0];
   });
   await t.test("home, búsqueda, detalle y perfil renderizan para ambos visitantes", async () => {
     for (const headers of [{}, { Cookie: cookie }]) {
@@ -117,6 +154,42 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
     const antes = escrituras;
     await verificar("/imagenes/1/valoraciones", 302, { ...options, body: "puntaje=5" });
     assert.equal(escrituras, antes);
+  });
+  await t.test("seguir y dejar de seguir conservan el acceso protegido", async () => {
+    const options = { method: "POST", headers: { Cookie: cookie,
+      "Content-Type": "application/x-www-form-urlencoded" }, body: "volverA=/usuarios/2" };
+    await verificar("/usuarios/2/seguir", 302, options);
+    assert.equal(seguimientos, 1);
+    await verificar("/usuarios/2/dejar-de-seguir", 302, options);
+    assert.equal(seguimientos, 0);
+    await verificar("/usuarios/2/seguir", 302, { method: "POST" });
+    assert.equal(seguimientos, 0);
+  });
+  await t.test("seguimientos sin cuerpo usan una redireccion local segura", async () => {
+    for (const accion of ["seguir", "dejar-de-seguir"]) {
+      const res = await verificar('/usuarios/2/' + accion, 302,
+        { method: "POST", headers: { Cookie: cookie } });
+      assert.ok(res.headers.get("location").startsWith("/?exito="));
+    }
+    assert.equal(seguimientos, 0);
+    await verificar("/usuarios/invalido/seguir", 400,
+      { method: "POST", headers: { Cookie: cookie } });
+  });
+  await t.test("volverA conserva rutas locales y rechaza destinos externos", async () => {
+    const destinos = ["https://ejemplo.com", "//ejemplo.com", "/\\ejemplo.com",
+      "/\tejemplo.com", "/\nejemplo.com", ["/usuarios/2"], { ruta: "/usuarios/2" }, "/usuarios/2?origen=perfil"];
+    for (const volverA of destinos) {
+      const options = { method: "POST", headers: { Cookie: cookie,
+        "Content-Type": "application/json" }, body: JSON.stringify({ volverA }) };
+      for (const accion of ["seguir", "dejar-de-seguir"]) {
+        const res = await verificar('/usuarios/2/' + accion, 302, options);
+        const ruta = typeof volverA === "string" && volverA === "/usuarios/2?origen=perfil"
+          ? "/usuarios/2?origen=perfil&exito=" : "/?exito=";
+        assert.ok(res.headers.get("location").startsWith(ruta));
+        assert.equal(new URL(res.headers.get("location"), base).origin, base);
+      }
+    }
+    assert.equal(seguimientos, 0);
   });
   await t.test("otro usuario valora pero no cambia comentarios; logout revoca acceso", async () => {
     idUsuarioLogin = 2;

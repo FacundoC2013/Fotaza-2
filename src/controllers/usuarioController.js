@@ -2,12 +2,13 @@ const { Usuario, Seguidor, Publicacion, Imagen } = require("../models");
 const { Op } = require("sequelize");
 
 function obtenerRutaRetorno(req) {
-  const volverA = req.body.volverA;
+  const volverA = req.body && req.body.volverA;
 
   if (
     typeof volverA === "string" &&
     volverA.startsWith("/") &&
-    !volverA.startsWith("//")
+    !volverA.startsWith("//") &&
+    !/[\\\u0000-\u0020\u007f]/.test(volverA)
   ) {
     return volverA;
   }
