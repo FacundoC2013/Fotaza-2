@@ -1,0 +1,28 @@
+mixin camposPublicacion(datos)
+  .card.mb-4
+    .card-body
+      h4 Datos de la publicación
+      label.form-label(for="titulo") Título
+      input#titulo.form-control.mb-3(name="titulo", value=datos.titulo, maxlength="150", required)
+      label.form-label(for="descripcion") Descripción
+      textarea#descripcion.form-control.mb-3(name="descripcion", rows="3")= datos.descripcion
+      label.form-label(for="etiquetas") Etiquetas
+      input#etiquetas.form-control(name="etiquetas", value=datos.etiquetas, required)
+      small.text-muted Separá las etiquetas con coma.
+
+mixin camposImagen(indice, imagen, obligatorio)
+  - const nombre = "imagenes[i" + indice + "]"
+  label.form-label(for="tituloImagen" + indice) Título de la imagen
+  input.form-control.mb-3(id="tituloImagen" + indice, name=nombre + "[titulo]", value=imagen.titulo, maxlength="150", required=obligatorio)
+  label.form-label(for="descripcionImagen" + indice) Descripción de la imagen
+  textarea.form-control.mb-3(id="descripcionImagen" + indice, name=nombre + "[descripcion]", rows="3")= imagen.descripcion
+  label.form-label(for="licencia" + indice) Licencia
+  select.form-select.mb-3(id="licencia" + indice, name=nombre + "[licencia]", required=obligatorio)
+    option(value="") Seleccioná una licencia
+    option(value="sin_copyright", selected=imagen.licencia === "sin_copyright") Sin copyright
+    option(value="con_copyright", selected=imagen.licencia === "con_copyright") Con copyright
+  .form-check.mb-3
+    input.form-check-input(type="checkbox", id="marcaAgua" + indice, name=nombre + "[marcaAgua]", checked=imagen.marcaAgua === "on" || imagen.marca_agua === true)
+    label.form-check-label(for="marcaAgua" + indice) Mostrar marca de agua
+  label.form-label(for="textoMarcaAgua" + indice) Texto de la marca de agua
+  input.form-control.mb-3(id="textoMarcaAgua" + indice, name=nombre + "[textoMarcaAgua]", maxlength="100", value=imagen.textoMarcaAgua || imagen.texto_marca_agua)

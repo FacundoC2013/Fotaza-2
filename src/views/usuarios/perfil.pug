@@ -35,10 +35,12 @@ block contenido
       if usuario && !esPerfilPropio
         if siguePerfil
           form(method="POST", action=`/usuarios/${perfil.id_usuario}/dejar-de-seguir`)
+            input(type="hidden", name="_csrf", value=csrfToken)
             input(type="hidden", name="volverA", value=`/usuarios/${perfil.id_usuario}`)
             button.btn.btn-outline-danger.btn-sm(type="submit") Dejar de seguir
         else
           form(method="POST", action=`/usuarios/${perfil.id_usuario}/seguir`)
+            input(type="hidden", name="_csrf", value=csrfToken)
             input(type="hidden", name="volverA", value=`/usuarios/${perfil.id_usuario}`)
             button.btn.btn-fotaza.btn-sm(type="submit") Seguir
 

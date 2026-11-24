@@ -10,8 +10,15 @@ const imagenesRoutes = require("./routes/imagenes.routes");
 const usuariosRoutes = require("./routes/usuarios.routes");
 const { servirArchivoImagen } = require("./controllers/imagenController");
 const { actualizarUsuarioSesion } = require("./middlewares/authMiddleware");
+const { prepararTokenCsrf } = require("./middlewares/csrfMiddleware");
 const app = express();
 const PORT = process.env.PORT || 3000;
+const enRender = process.env.RENDER === "true";
+const produccion = enRender || process.env.NODE_ENV === "production";
+if (produccion && !process.env.SESSION_SECRET) {
+  throw new Error("Configurá SESSION_SECRET para producción.");
+}
+if (enRender) app.set("trust proxy", 1);
 
 // Configuración de PUG
 app.set("view engine", "pug");
@@ -30,6 +37,7 @@ app.use(
     secret: process.env.SESSION_SECRET || "fotaza2_secret_desarrollo",
     resave: false,
     saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: "lax", secure: produccion, maxAge: 8 * 60 * 60 * 1000 },
   })
 );
 
@@ -46,6 +54,7 @@ app.use((req, res, next) => {
 app.use("/uploads/imagenes", servirArchivoImagen);
 
 // Rutas
+app.use(prepararTokenCsrf);
 app.use("/", indexRoutes);
 app.use("/", authRoutes);
 app.use("/publicaciones", publicacionesRoutes);

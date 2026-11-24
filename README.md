@@ -291,3 +291,15 @@ HTTP y renderizado PUG; no reemplaza la comprobación con una base local ni la
 revisión visual en navegador.
 
 El proyecto se encuentra en una versión funcional para regularización, con los módulos principales implementados y datos de prueba cargados mediante el script de inicialización.
+
+## Crear y editar publicaciones
+
+Al crear una publicación se pueden cargar entre una y cinco imágenes JPEG, PNG o WEBP, de hasta 2 MB cada una. Cada imagen tiene su propia licencia y puede mostrar una marca de agua con texto personalizado en el detalle. La marca se dibuja sobre la imagen en la pantalla. Los archivos conservan sus bytes originales y se sirven por la ruta que comprueba la licencia.
+
+Desde el detalle, el autor puede editar una publicación activa que tenga habilitada la edición. El formulario permite cambiar título, descripción, etiquetas, licencia y marca de agua de las imágenes existentes. Las imágenes conservan su archivo, comentarios y valoraciones.
+
+### Sesiones y despliegue
+
+En local, se puede iniciar la app con `npm start` y usar HTTP. En Render se usa HTTPS a través de su proxy y se requiere un `SESSION_SECRET` largo y aleatorio. Si se ejecuta en otro entorno con `NODE_ENV=production`, la cookie también requiere HTTPS. La sesión dura hasta ocho horas y se guarda en memoria para una sola instancia. Un reinicio o despliegue obliga a iniciar sesión de nuevo. Si se necesita mantener sesiones entre reinicios o escalar a varias instancias, hace falta configurar un almacén compartido.
+
+Las imágenes nuevas se escriben en `src/public/uploads/imagenes`. Para conservarlas entre reinicios o despliegues de Render, el directorio de carga necesita un volumen persistente o almacenamiento externo. Las pruebas HTTP usan modelos simulados y no se conectan a MySQL. No hace falta modificar el esquema para crear o editar publicaciones.

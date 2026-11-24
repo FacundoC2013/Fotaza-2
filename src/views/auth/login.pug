@@ -11,6 +11,7 @@ block contenido
         .alert.alert-danger= error
 
       form(method="POST", action="/login")
+        input(type="hidden", name="_csrf", value=csrfToken)
         .mb-3
           label.form-label(for="email") Email
           input.form-control(

@@ -33,6 +33,7 @@ html(lang="es")
                 strong #{usuario.nombre}
 
             form(method="POST", action="/logout")
+              input(type="hidden", name="_csrf", value=csrfToken)
               button.fotaza-logout(type="submit") Cerrar sesión
 
           if !usuario

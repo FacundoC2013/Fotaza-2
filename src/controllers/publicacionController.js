@@ -1,5 +1,9 @@
+const { randomUUID } = require("node:crypto");
+const { unlink, writeFile } = require("node:fs/promises");
+const path = require("node:path");
 const { Op } = require("sequelize");
 const {
+  sequelize,
   Publicacion,
   Imagen,
   Usuario,
@@ -212,141 +216,206 @@ async function verPublicacionesSeguidos(req, res) {
   }
 }
 function mostrarFormularioNuevaPublicacion(req, res) {
-  res.render("publicaciones/nueva", {
-    titulo: "Nueva publicación",
-    error: null,
-    datos: {},
+  res.render("publicaciones/nueva", { titulo: "Nueva publicación", datos: {}, imagenes: [], error: null });
+}
+
+function texto(valor) {
+  return typeof valor === "string" ? valor.trim() : "";
+}
+
+function datosPublicacion(body) {
+  const titulo = texto(body.titulo);
+  const descripcion = texto(body.descripcion);
+  const etiquetas = [...new Set(texto(body.etiquetas).toLowerCase().split(",")
+    .map((etiqueta) => etiqueta.trim()).filter(Boolean))];
+  if (!titulo || titulo.length > 150) {
+    throw new Error("El título es obligatorio y admite hasta 150 caracteres.");
+  }
+  if (!etiquetas.length || etiquetas.some((etiqueta) => etiqueta.length > 50)) {
+    throw new Error("Ingresá al menos una etiqueta. Cada etiqueta admite hasta 50 caracteres.");
+  }
+  if (Buffer.byteLength(descripcion) > 65535) throw new Error("La descripción es demasiado larga.");
+  return { titulo, descripcion: descripcion || null, etiquetas };
+}
+
+function contenidoImagenValido(archivo) {
+  const bytes = archivo.buffer;
+  switch (archivo.mimetype) {
+    case "image/jpeg":
+      return bytes.subarray(0, 3).toString("hex") === "ffd8ff";
+    case "image/png":
+      return bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
+    case "image/webp":
+      return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+    default:
+      return false;
+  }
+}
+
+function datosImagen(body) {
+  const titulo = texto(body?.titulo);
+  const descripcion = texto(body?.descripcion);
+  const licencia = body?.licencia;
+  const marcaAgua = body?.marcaAgua === "on";
+  const textoMarcaAgua = texto(body?.textoMarcaAgua);
+
+  if (!titulo || titulo.length > 150) throw new Error("Cada imagen requiere un título de hasta 150 caracteres.");
+  if (!["sin_copyright", "con_copyright"].includes(licencia)) {
+    throw new Error("Seleccioná una licencia válida para cada imagen.");
+  }
+  if (textoMarcaAgua.length > 100 || Buffer.byteLength(descripcion) > 65535) {
+    throw new Error("La descripción o el texto de marca de agua es demasiado largo.");
+  }
+  return {
+    titulo, descripcion: descripcion || null, licencia,
+    marca_agua: marcaAgua, texto_marca_agua: marcaAgua ? textoMarcaAgua || null : null,
+  };
+}
+
+async function guardarEtiquetas(idPublicacion, nombres, transaction) {
+  const etiquetas = [];
+  for (const nombre of nombres) {
+    const [etiqueta] = await Etiqueta.findOrCreate({ where: { nombre }, transaction });
+    etiquetas.push({ id_publicacion: idPublicacion, id_etiqueta: etiqueta.id_etiqueta });
+  }
+  await PublicacionEtiqueta.bulkCreate(etiquetas, { transaction });
+}
+
+async function guardarNuevaPublicacion(req, res) {
+  const datos = req.body || {};
+  let campos;
+  let imagenes;
+  try {
+    campos = datosPublicacion(datos);
+    const archivos = Object.values(req.files || {}).flat();
+    if (!archivos.length) throw new Error("Seleccioná al menos una imagen.");
+    imagenes = archivos.map((archivo) => {
+      if (!contenidoImagenValido(archivo)) throw new Error("El contenido del archivo no coincide con el formato de imagen indicado.");
+      const indice = Number(archivo.fieldname.slice("imagen".length));
+      const valores = datos.imagenes?.["i" + indice];
+      return { archivo, campos: datosImagen(valores), comentarios: valores.comentariosAbiertos === "on" };
+    });
+  } catch (error) {
+    return res.status(400).render("publicaciones/nueva", {
+      titulo: "Nueva publicación", datos, imagenes: datos.imagenes || [], error: error.message,
+    });
+  }
+
+  const archivosEscritos = [];
+  const extensiones = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+  try {
+    const id = await sequelize.transaction(async (transaction) => {
+      const publicacion = await Publicacion.create({
+        id_usuario: req.session.usuario.id_usuario,
+        titulo: campos.titulo,
+        descripcion: campos.descripcion,
+        estado: "activa",
+        permite_editar: true,
+        fecha_creacion: new Date(),
+        fecha_actualizacion: new Date(),
+      }, { transaction });
+      for (const imagen of imagenes) {
+        const nombre = randomUUID() + extensiones[imagen.archivo.mimetype];
+        const archivo = path.join(__dirname, "../public/uploads/imagenes", nombre);
+        archivosEscritos.push(archivo);
+        await writeFile(archivo, imagen.archivo.buffer);
+        await Imagen.create({
+          ...imagen.campos,
+          id_publicacion: publicacion.id_publicacion,
+          ruta_archivo: "/uploads/imagenes/" + nombre,
+          comentarios_abiertos: imagen.comentarios,
+          fecha_subida: new Date(),
+        }, { transaction });
+      }
+      await guardarEtiquetas(publicacion.id_publicacion, campos.etiquetas, transaction);
+      return publicacion.id_publicacion;
+    });
+    return res.redirect("/publicaciones/" + id);
+  } catch (error) {
+    for (const archivo of archivosEscritos) {
+      try {
+        await unlink(archivo);
+      } catch (errorArchivo) {
+        if (errorArchivo.code !== "ENOENT") console.error("Error al limpiar la imagen:", errorArchivo);
+      }
+    }
+    console.error("Error al guardar nueva publicación:", error);
+    return res.status(500).send("Error al guardar la publicación");
+  }
+}
+
+function estadoEdicion(publicacion, usuario) {
+  if (!publicacion || publicacion.estado === "bajada") return 404;
+  if (Number(publicacion.id_usuario) !== Number(usuario.id_usuario) ||
+      publicacion.estado !== "activa" || !publicacion.permite_editar) return 403;
+  return 200;
+}
+
+function responderEdicionBloqueada(res, estado) {
+  return res.status(estado).send(estado === 404
+    ? "Publicación no encontrada." : "No tenés permiso para editar esta publicación.");
+}
+
+function mostrarEdicion(res, publicacion, imagenes, error = null, datos) {
+  return res.status(error ? 400 : 200).render("publicaciones/editar", {
+    titulo: "Editar publicación", publicacion, imagenes, error,
+    datos: datos || {
+      titulo: publicacion.titulo,
+      descripcion: publicacion.descripcion,
+      etiquetas: publicacion.etiquetas.map((etiqueta) => etiqueta.nombre).join(", "),
+    },
   });
 }
-async function guardarNuevaPublicacion(req, res) {
+
+async function mostrarFormularioEdicion(req, res, next) {
   try {
-    const idUsuario = Number(req.session.usuario.id_usuario);
-
-      const {
-    titulo,
-    descripcion,
-    etiquetas,
-    tituloImagen,
-    descripcionImagen,
-    licencia,
-    textoMarcaAgua,
-  } = req.body;
-
-    const datos = {
-      titulo,
-      descripcion,
-      etiquetas,
-      tituloImagen,
-      descripcionImagen,
-      licencia,
-      textoMarcaAgua,
-    };
-
-    if (!titulo || !titulo.trim()) {
-      return res.render("publicaciones/nueva", {
-        titulo: "Nueva publicación",
-        error: "El título de la publicación es obligatorio.",
-        datos,
-      });
-    }
-
-    if (!tituloImagen || !tituloImagen.trim()) {
-      return res.render("publicaciones/nueva", {
-        titulo: "Nueva publicación",
-        error: "El título de la imagen es obligatorio.",
-        datos,
-      });
-    }
-      const nombresEtiquetas = etiquetas
-    ? etiquetas
-        .split(",")
-        .map((etiqueta) => etiqueta.trim().toLowerCase())
-        .filter((etiqueta) => etiqueta.length > 0)
-        .filter((etiqueta, index, array) => array.indexOf(etiqueta) === index)
-    : [];
-
-  if (nombresEtiquetas.length === 0) {
-    return res.render("publicaciones/nueva", {
-      titulo: "Nueva publicación",
-      error: "Debe ingresar al menos una etiqueta.",
-      datos,
+    const publicacion = await Publicacion.findByPk(req.params.id, {
+      include: [{ model: Imagen, as: "imagenes" }, { model: Etiqueta, as: "etiquetas" }],
     });
-  }
-
-  if (nombresEtiquetas.some((etiqueta) => etiqueta.length > 50)) {
-    return res.render("publicaciones/nueva", {
-      titulo: "Nueva publicación",
-      error: "Cada etiqueta debe tener como máximo 50 caracteres.",
-      datos,
-    });
-  }
-
-    if (!licencia) {
-      return res.render("publicaciones/nueva", {
-        titulo: "Nueva publicación",
-        error: "Debe seleccionar una licencia.",
-        datos,
-      });
-    }
-
-    if (!req.file) {
-      return res.render("publicaciones/nueva", {
-        titulo: "Nueva publicación",
-        error: "Debe seleccionar una imagen.",
-        datos,
-      });
-    }
-
-    const publicacion = await Publicacion.create({
-      id_usuario: idUsuario,
-      titulo: titulo.trim(),
-      descripcion: descripcion ? descripcion.trim() : null,
-      estado: "activa",
-      permite_editar: true,
-      fecha_creacion: new Date(),
-      fecha_actualizacion: new Date(),
-    });
-
-    const rutaArchivo = `/uploads/imagenes/${req.file.filename}`;
-
-    await Imagen.create({
-      id_publicacion: publicacion.id_publicacion,
-      titulo: tituloImagen.trim(),
-      descripcion: descripcionImagen ? descripcionImagen.trim() : null,
-      ruta_archivo: rutaArchivo,
-      licencia,
-      marca_agua: req.body.marcaAgua === "on",
-      texto_marca_agua: textoMarcaAgua ? textoMarcaAgua.trim() : null,
-      comentarios_abiertos: req.body.comentariosAbiertos === "on",
-      fecha_subida: new Date(),
-    });
-      for (const nombreEtiqueta of nombresEtiquetas) {
-    const [etiquetaDB] = await Etiqueta.findOrCreate({
-      where: {
-        nombre: nombreEtiqueta,
-      },
-      defaults: {
-        nombre: nombreEtiqueta,
-      },
-    });
-
-    await PublicacionEtiqueta.findOrCreate({
-      where: {
-        id_publicacion: publicacion.id_publicacion,
-        id_etiqueta: etiquetaDB.id_etiqueta,
-      },
-      defaults: {
-        id_publicacion: publicacion.id_publicacion,
-        id_etiqueta: etiquetaDB.id_etiqueta,
-      },
-    });
-  }
-
-    res.redirect(`/publicaciones/${publicacion.id_publicacion}`);
+    const estado = estadoEdicion(publicacion, req.session.usuario);
+    if (estado !== 200) return responderEdicionBloqueada(res, estado);
+    return mostrarEdicion(res, publicacion, publicacion.imagenes);
   } catch (error) {
-    console.error("Error al guardar nueva publicación:", error);
+    next(error);
+  }
+}
 
-    res.status(500).send("Error al guardar la publicación");
+async function guardarEdicion(req, res, next) {
+  try {
+    const datos = req.body || {};
+    const resultado = await sequelize.transaction(async (transaction) => {
+      // Bloquear la fila evita editar mientras cambia el estado de la publicación.
+      const publicacion = await Publicacion.findByPk(req.params.id, { transaction, lock: true });
+      const estado = estadoEdicion(publicacion, req.session.usuario);
+      if (estado !== 200) return { estado };
+
+      const imagenes = await Imagen.findAll({ where: { id_publicacion: publicacion.id_publicacion }, transaction });
+      let campos;
+      let cambios;
+      try {
+        campos = datosPublicacion(datos);
+        cambios = imagenes.map((imagen) => datosImagen(datos.imagenes?.["i" + imagen.id_imagen]));
+      } catch (error) {
+        return { estado: 400, publicacion, imagenes, error: error.message };
+      }
+
+      await publicacion.update({
+        titulo: campos.titulo, descripcion: campos.descripcion, fecha_actualizacion: new Date(),
+      }, { transaction });
+      for (const [indice, imagen] of imagenes.entries()) {
+        await imagen.update(cambios[indice], { transaction });
+      }
+      await PublicacionEtiqueta.destroy({ where: { id_publicacion: publicacion.id_publicacion }, transaction });
+      await guardarEtiquetas(publicacion.id_publicacion, campos.etiquetas, transaction);
+      return { estado: 200, id: publicacion.id_publicacion };
+    });
+    if (resultado.estado === 400) {
+      return mostrarEdicion(res, resultado.publicacion, resultado.imagenes, resultado.error, datos);
+    }
+    if (resultado.estado !== 200) return responderEdicionBloqueada(res, resultado.estado);
+    return res.redirect("/publicaciones/" + resultado.id);
+  } catch (error) {
+    next(error);
   }
 }
 async function buscarPublicaciones(req, res) {
@@ -543,5 +612,7 @@ module.exports = {
   verPublicacionesSeguidos,
   mostrarFormularioNuevaPublicacion,
   guardarNuevaPublicacion,
+  mostrarFormularioEdicion,
+  guardarEdicion,
   buscarPublicaciones,
 };

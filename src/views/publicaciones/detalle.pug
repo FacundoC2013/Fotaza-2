@@ -25,6 +25,12 @@ block contenido
             | Por 
             a.fotaza-link(href=`/usuarios/${publicacion.autor.id_usuario}`) #{publicacion.autor.nombre} #{publicacion.autor.apellido}
 
+    if publicacion.esAutor
+      if publicacion.estado === "activa" && publicacion.permite_editar
+        a.btn.btn-outline-secondary.btn-sm.mt-3(href="/publicaciones/" + publicacion.id_publicacion + "/editar") Editar publicación
+      else
+        p.fotaza-muted.mt-3 La edición de esta publicación está bloqueada.
+
     if publicacion.descripcion
       p.fotaza-detail-description= publicacion.descripcion
     else
@@ -41,10 +47,12 @@ block contenido
       .mt-3
         if publicacion.sigueAutor
           form(method="POST", action=`/usuarios/${publicacion.autor.id_usuario}/dejar-de-seguir`)
+            input(type="hidden", name="_csrf", value=csrfToken)
             input(type="hidden", name="volverA", value=`/publicaciones/${publicacion.id_publicacion}`)
             button.btn.btn-outline-danger.btn-sm(type="submit") Dejar de seguir
         else
           form(method="POST", action=`/usuarios/${publicacion.autor.id_usuario}/seguir`)
+            input(type="hidden", name="_csrf", value=csrfToken)
             input(type="hidden", name="volverA", value=`/publicaciones/${publicacion.id_publicacion}`)
             button.btn.btn-fotaza.btn-sm(type="submit") Seguir autor
 
@@ -104,6 +112,7 @@ block contenido
                     span.ms-2 Cerrados
                     if usuario && publicacion.esAutor
                   form.mt-2(method="POST", action=`/imagenes/${imagen.id_imagen}/comentarios/estado`)
+                    input(type="hidden", name="_csrf", value=csrfToken)
                     if imagen.comentarios_abiertos
                       button.btn.btn-outline-danger.btn-sm(type="submit") Cerrar comentarios
                     else
@@ -139,6 +148,7 @@ block contenido
               if usuario
                 if imagen.comentarios_abiertos
                   form.mt-3(method="POST", action=`/imagenes/${imagen.id_imagen}/comentarios`)
+                    input(type="hidden", name="_csrf", value=csrfToken)
                     .mb-2
                       label.form-label(for=`comentario-${imagen.id_imagen}`) Agregar comentario
                       textarea.form-control(
@@ -167,6 +177,7 @@ block contenido
                   p.fotaza-muted Ya valoraste esta imagen.
                 else
                   form(method="POST", action=`/imagenes/${imagen.id_imagen}/valoraciones`)
+                    input(type="hidden", name="_csrf", value=csrfToken)
                     .mb-2
                       label.form-label(for=`puntaje-${imagen.id_imagen}`) Puntaje
                       select.form-select(

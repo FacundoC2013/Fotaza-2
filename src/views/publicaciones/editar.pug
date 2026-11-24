@@ -1,0 +1,23 @@
+extends ../layout
+include campos
+
+block contenido
+  a.btn.btn-secondary.mb-3(href="/publicaciones/" + publicacion.id_publicacion) Volver a la publicación
+  h1.mb-4 Editar publicación
+
+  if error
+    .alert.alert-danger= error
+
+  form(method="POST", action="/publicaciones/" + publicacion.id_publicacion + "/editar")
+    input(type="hidden", name="_csrf", value=csrfToken)
+    +camposPublicacion(datos)
+
+    each imagen in imagenes
+      .card.mb-3
+        .card-body
+          h4= imagen.titulo || "Imagen"
+          img.img-thumbnail.mb-3(src=imagen.ruta_archivo, alt=imagen.titulo || "Imagen", width="180")
+          - const valores = (datos.imagenes && datos.imagenes["i" + imagen.id_imagen]) || imagen
+          +camposImagen(imagen.id_imagen, valores, true)
+
+    button.btn.btn-primary(type="submit") Guardar cambios
