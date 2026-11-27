@@ -1,4 +1,4 @@
-const { Imagen, Comentario, Valoracion, Publicacion } = require("../models");
+const { sequelize, Imagen, Comentario, Valoracion, Publicacion } = require("../models");
 const path = require("path");
 
 // Conserva las URLs existentes, pero autoriza cada entrega antes de leer el archivo.
@@ -54,159 +54,98 @@ async function servirArchivoImagen(req, res) {
   }
 }
 
+// Las interacciones y la baja toman el mismo bloqueo antes de escribir.
+async function modificarImagenDisponible(idImagen, guardar) {
+  const referencia = await Imagen.findByPk(idImagen);
+  if (!referencia) return { estado: 404 };
+
+  return sequelize.transaction(async (transaction) => {
+    const publicacion = await Publicacion.findByPk(referencia.id_publicacion, { transaction, lock: true });
+    if (!publicacion || publicacion.estado === "bajada") return { estado: 404 };
+    const imagen = await Imagen.findByPk(idImagen, { transaction, lock: true });
+    if (!imagen) return { estado: 404 };
+    return guardar(imagen, publicacion, transaction);
+  });
+}
+
+function volverAlDetalle(res, resultado) {
+  if (resultado.estado === 404) return res.status(404).send("Imagen no encontrada");
+  if (resultado.estado === 403) return res.status(403).send(resultado.error);
+  let destino = "/publicaciones/" + resultado.idPublicacion;
+  if (resultado.error) destino += "?error=" + encodeURIComponent(resultado.error);
+  if (resultado.exito) destino += "?exito=" + encodeURIComponent(resultado.exito);
+  return res.redirect(destino);
+}
+
 async function comentarImagen(req, res) {
+  const idImagen = Number(req.params.id);
+  const idUsuario = req.session.usuario.id_usuario;
+  const texto = typeof req.body?.texto === "string" ? req.body.texto.trim() : "";
+  if (!idImagen) return res.status(400).send("ID de imagen inválido");
+  if (!texto) return res.status(400).send("El comentario no puede estar vacío");
+
   try {
-    const idImagen = Number(req.params.id);
-    const idUsuario = req.session.usuario.id_usuario;
-    const texto = req.body.texto ? req.body.texto.trim() : "";
-
-    if (!idImagen) {
-      return res.status(400).send("ID de imagen inválido");
-    }
-
-    if (!texto) {
-      return res.status(400).send("El comentario no puede estar vacío");
-    }
-
-    const imagen = await Imagen.findByPk(idImagen, {
-      include: [{ model: Publicacion, as: "publicacion" }],
+    const resultado = await modificarImagenDisponible(idImagen, async (imagen, publicacion, transaction) => {
+      if (!imagen.comentarios_abiertos) return { estado: 403, error: "Los comentarios de esta imagen están cerrados" };
+      await Comentario.create({
+        id_usuario: idUsuario, id_imagen: idImagen, texto, estado: "activo", fecha_creacion: new Date(),
+      }, { transaction });
+      return { idPublicacion: publicacion.id_publicacion };
     });
-
-    if (!imagen || !imagen.publicacion || imagen.publicacion.estado === "bajada") {
-      return res.status(404).send("Imagen no encontrada");
-    }
-
-    if (!imagen.comentarios_abiertos) {
-      return res.status(403).send("Los comentarios de esta imagen están cerrados");
-    }
-
-    await Comentario.create({
-      id_usuario: idUsuario,
-      id_imagen: idImagen,
-      texto,
-      estado: "activo",
-      fecha_creacion: new Date(),
-    });
-
-    res.redirect(`/publicaciones/${imagen.id_publicacion}`);
+    return volverAlDetalle(res, resultado);
   } catch (error) {
     console.error("Error al comentar imagen:", error);
-    res.status(500).send("Error al guardar el comentario");
+    return res.status(500).send("Error al guardar el comentario");
   }
 }
 
 async function valorarImagen(req, res) {
+  const idImagen = Number(req.params.id);
+  const idUsuario = req.session.usuario.id_usuario;
+  const puntaje = Number(req.body?.puntaje);
+  if (!idImagen) return res.status(400).send("ID de imagen inválido");
+  if (!Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
+    return res.status(400).send("El puntaje debe ser un número entre 1 y 5");
+  }
+
   try {
-    const idImagen = Number(req.params.id);
-    const idUsuario = req.session.usuario.id_usuario;
-    const puntaje = Number(req.body.puntaje);
-
-    if (!idImagen) {
-      return res.status(400).send("ID de imagen inválido");
-    }
-
-    if (!Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) {
-      return res.status(400).send("El puntaje debe ser un número entre 1 y 5");
-    }
-
-    const imagen = await Imagen.findByPk(idImagen, {
-      include: [
-        {
-          model: Publicacion,
-          as: "publicacion",
-          attributes: ["id_publicacion", "id_usuario", "estado"],
-        },
-      ],
+    const resultado = await modificarImagenDisponible(idImagen, async (imagen, publicacion, transaction) => {
+      const idPublicacion = publicacion.id_publicacion;
+      if (Number(publicacion.id_usuario) === Number(idUsuario)) {
+        return { idPublicacion, error: "No podés valorar una imagen de tu propia publicación." };
+      }
+      const where = { id_usuario: idUsuario, id_imagen: idImagen };
+      if (await Valoracion.findOne({ where, transaction })) {
+        return { idPublicacion, error: "Ya valoraste esta imagen anteriormente." };
+      }
+      await Valoracion.create({ ...where, puntaje, fecha_creacion: new Date() }, { transaction });
+      return { idPublicacion, exito: "Valoracion registrada correctamente." };
     });
-
-    if (!imagen || !imagen.publicacion || imagen.publicacion.estado === "bajada") {
-      return res.status(404).send("Imagen no encontrada");
-    }
-
-    if (Number(imagen.publicacion.id_usuario) === Number(idUsuario)) {
-      return res.redirect(
-        `/publicaciones/${imagen.id_publicacion}?error=${encodeURIComponent(
-          "No podés valorar una imagen de tu propia publicación."
-        )}`
-      );
-    }
-
-    const valoracionExistente = await Valoracion.findOne({
-      where: {
-        id_usuario: idUsuario,
-        id_imagen: idImagen,
-      },
-    });
-
-    if (valoracionExistente) {
-      return res.redirect(
-        `/publicaciones/${imagen.id_publicacion}?error=${encodeURIComponent(
-          "Ya valoraste esta imagen anteriormente."
-        )}`
-      );
-    }
-
-    await Valoracion.create({
-      id_usuario: idUsuario,
-      id_imagen: idImagen,
-      puntaje,
-      fecha_creacion: new Date(),
-    });
-
-    res.redirect(
-      `/publicaciones/${imagen.id_publicacion}?exito=${encodeURIComponent(
-        "Valoracion registrada correctamente."
-      )}`
-    );
+    return volverAlDetalle(res, resultado);
   } catch (error) {
     console.error("Error al valorar imagen:", error);
-    res.status(500).send("Error al guardar la valoracion");
+    return res.status(500).send("Error al guardar la valoracion");
   }
 }
 
 async function cambiarEstadoComentarios(req, res) {
+  const idImagen = Number(req.params.id);
+  const idUsuario = Number(req.session.usuario.id_usuario);
+  if (!idImagen) return res.status(400).send("ID de imagen inválido");
+
   try {
-    const idImagen = Number(req.params.id);
-    const idUsuario = Number(req.session.usuario.id_usuario);
-
-    if (!idImagen) {
-      return res.status(400).send("ID de imagen inválido");
-    }
-
-    const imagen = await Imagen.findByPk(idImagen, {
-      include: [
-        {
-          model: Publicacion,
-          as: "publicacion",
-          attributes: ["id_publicacion", "id_usuario", "estado"],
-        },
-      ],
+    const resultado = await modificarImagenDisponible(idImagen, async (imagen, publicacion, transaction) => {
+      const idPublicacion = publicacion.id_publicacion;
+      if (Number(publicacion.id_usuario) !== idUsuario) {
+        return { idPublicacion, error: "Solo el autor puede cambiar el estado de los comentarios." };
+      }
+      imagen.comentarios_abiertos = !imagen.comentarios_abiertos;
+      await imagen.save({ transaction });
+      const exito = imagen.comentarios_abiertos
+        ? "Comentarios abiertos correctamente." : "Comentarios cerrados correctamente.";
+      return { idPublicacion, exito };
     });
-
-    if (!imagen || !imagen.publicacion || imagen.publicacion.estado === "bajada") {
-      return res.status(404).send("Imagen no encontrada");
-    }
-
-    if (Number(imagen.publicacion.id_usuario) !== idUsuario) {
-      return res.redirect(
-        `/publicaciones/${imagen.id_publicacion}?error=${encodeURIComponent(
-          "Solo el autor puede cambiar el estado de los comentarios."
-        )}`
-      );
-    }
-
-    imagen.comentarios_abiertos = !imagen.comentarios_abiertos;
-    await imagen.save();
-
-    const mensaje = imagen.comentarios_abiertos
-      ? "Comentarios abiertos correctamente."
-      : "Comentarios cerrados correctamente.";
-
-    return res.redirect(
-      `/publicaciones/${imagen.id_publicacion}?exito=${encodeURIComponent(
-        mensaje
-      )}`
-    );
+    return volverAlDetalle(res, resultado);
   } catch (error) {
     console.error("Error al cambiar estado de comentarios:", error);
     return res.status(500).send("Error al cambiar el estado de comentarios");

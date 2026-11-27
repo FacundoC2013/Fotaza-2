@@ -46,6 +46,7 @@ const instancia = (data) => ({ ...data, get() { return data; } });
 const coincideEstado = (filtro) => typeof filtro === "string"
   ? estado === filtro : estado !== filtro[Op.ne];
 const models = {
+  DenunciaImagen: { async findOne() { return null; } },
   sequelize: {
     async transaction(guardar) {
       const antes = escrituras;

@@ -9,6 +9,8 @@ const PublicacionEtiqueta = require("./PublicacionEtiqueta");
 const Comentario = require("./Comentario");
 const Valoracion = require("./Valoracion");
 const Seguidor = require("./Seguidor");
+const DenunciaImagen = require("./DenunciaImagen");
+const DenunciaComentario = require("./DenunciaComentario");
 // Rol - Usuario
 Rol.hasMany(Usuario, {
   foreignKey: "id_rol",
@@ -126,6 +128,12 @@ Seguidor.belongsTo(Usuario, {
   as: "usuarioSeguido",
 });
 
+// Denuncias y contenido denunciado
+DenunciaImagen.belongsTo(Imagen, { foreignKey: "id_imagen", as: "imagen" });
+DenunciaImagen.belongsTo(Usuario, { foreignKey: "id_usuario", as: "denunciante" });
+DenunciaComentario.belongsTo(Comentario, { foreignKey: "id_comentario", as: "comentario" });
+DenunciaComentario.belongsTo(Usuario, { foreignKey: "id_usuario", as: "denunciante" });
+
 module.exports = {
   sequelize,
   Rol,
@@ -137,4 +145,6 @@ module.exports = {
   Comentario,
   Valoracion,
   Seguidor,
+  DenunciaImagen,
+  DenunciaComentario,
 };

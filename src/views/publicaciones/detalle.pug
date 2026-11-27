@@ -26,7 +26,7 @@ block contenido
             a.fotaza-link(href=`/usuarios/${publicacion.autor.id_usuario}`) #{publicacion.autor.nombre} #{publicacion.autor.apellido}
 
     if publicacion.esAutor
-      if publicacion.estado === "activa" && publicacion.permite_editar
+      if publicacion.puedeEditar
         a.btn.btn-outline-secondary.btn-sm.mt-3(href="/publicaciones/" + publicacion.id_publicacion + "/editar") Editar publicación
       else
         p.fotaza-muted.mt-3 La edición de esta publicación está bloqueada.
@@ -86,6 +86,8 @@ block contenido
           .col-lg-5
             .fotaza-detail-info
               h3= imagen.titulo || "Imagen sin título"
+              if usuario && !publicacion.esAutor
+                a.btn.btn-outline-secondary.btn-sm.mb-2(href="/denuncias/imagenes/" + imagen.id_imagen) Denunciar imagen
 
               if imagen.descripcion
                 p= imagen.descripcion
@@ -142,6 +144,8 @@ block contenido
                       else
                         strong Usuario
                       p.mb-0= comentario.texto
+                      if usuario && Number(comentario.id_usuario) !== Number(usuario.id_usuario) && Number(comentario.id_usuario) !== Number(publicacion.id_usuario)
+                        a.fotaza-link.small(href="/denuncias/comentarios/" + comentario.id_comentario) Denunciar comentario
               else
                 p.fotaza-muted Todavía no hay comentarios.
 

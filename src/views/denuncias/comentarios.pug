@@ -1,0 +1,22 @@
+extends ../layout
+
+block contenido
+  h1.mb-4= titulo
+  if !casos.length
+    p.fotaza-muted No hay comentarios denunciados pendientes en tus publicaciones.
+  each caso in casos
+    - const comentario = caso.comentario
+    - const publicacion = comentario.imagen.publicacion
+    .card.mb-3
+      .card-body
+        h2.h5
+          a.fotaza-link(href="/publicaciones/" + publicacion.id_publicacion)= publicacion.titulo
+        blockquote.mb-3= comentario.texto
+        ul
+          each denuncia in caso.denuncias
+            li
+              strong= denuncia.motivo
+              p= denuncia.descripcion
+        form(method="POST", action="/denuncias/comentarios/" + comentario.id_comentario + "/eliminar")
+          input(type="hidden", name="_csrf", value=csrfToken)
+          button.btn.btn-outline-danger(type="submit") Eliminar comentario

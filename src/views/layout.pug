@@ -20,6 +20,10 @@ html(lang="es")
             a.fotaza-sidebar-link(href="/publicaciones/nueva") Crear
             a.fotaza-sidebar-link(href=`/usuarios/${usuario.id_usuario}`) Mi perfil
 
+            a.fotaza-sidebar-link(href="/denuncias/comentarios") Comentarios denunciados
+            if usuario.rol === "validador"
+              a.fotaza-sidebar-link(href="/denuncias/validador") Cola de moderación
+
             .fotaza-sidebar-section Próximamente
             span.fotaza-sidebar-link.fotaza-disabled Notificaciones
             span.fotaza-sidebar-link.fotaza-disabled Mensajes

@@ -1,0 +1,18 @@
+extends ../layout
+
+block contenido
+  a.btn.btn-outline-secondary.mb-3(href="/publicaciones/" + publicacion.id_publicacion) Volver a la publicación
+  h1.mb-4= titulo
+  if error
+    .alert.alert-danger= error
+  form.card(method="POST", action="/denuncias/" + (tipo === "imagen" ? "imagenes" : "comentarios") + "/" + id)
+    .card-body
+      input(type="hidden", name="_csrf", value=csrfToken)
+      label.form-label(for="motivo") Motivo
+      select#motivo.form-select.mb-3(name="motivo", required)
+        option(value="") Seleccioná un motivo
+        each motivo in motivos
+          option(value=motivo, selected=datos.motivo === motivo)= motivo
+      label.form-label(for="descripcion") Justificación
+      textarea#descripcion.form-control.mb-3(name="descripcion", rows="4", maxlength="2000", required)= datos.descripcion
+      button.btn.btn-fotaza(type="submit") Enviar denuncia

@@ -303,3 +303,11 @@ Desde el detalle, el autor puede editar una publicación activa que tenga habili
 En local, se puede iniciar la app con `npm start` y usar HTTP. En Render se usa HTTPS a través de su proxy y se requiere un `SESSION_SECRET` largo y aleatorio. Si se ejecuta en otro entorno con `NODE_ENV=production`, la cookie también requiere HTTPS. La sesión dura hasta ocho horas y se guarda en memoria para una sola instancia. Un reinicio o despliegue obliga a iniciar sesión de nuevo. Si se necesita mantener sesiones entre reinicios o escalar a varias instancias, hace falta configurar un almacén compartido.
 
 Las imágenes nuevas se escriben en `src/public/uploads/imagenes`. Para conservarlas entre reinicios o despliegues de Render, el directorio de carga necesita un volumen persistente o almacenamiento externo. Las pruebas HTTP usan modelos simulados y no se conectan a MySQL. No hace falta modificar el esquema para crear o editar publicaciones.
+
+## Denuncias y moderación
+
+Desde el detalle, los usuarios activos pueden denunciar imágenes ajenas y comentarios que no sean propios ni del autor de la publicación. La denuncia requiere un motivo y una justificación. Cada cuenta puede denunciar una vez el mismo contenido, aunque una denuncia previa ya se haya resuelto.
+
+La primera denuncia de imagen bloquea la edición de la publicación. El rol `validador` ve un caso cuando la misma imagen reúne cuatro denunciantes distintos con denuncias pendientes. Desestimar resuelve las denuncias pendientes de esa imagen y devuelve la edición cuando se resolvieron todas las pendientes de la publicación. Dar de baja cierra la publicación completa, registra como aceptadas las denuncias pendientes de sus imágenes y deja el historial en la base. Cuando el autor llega a tres publicaciones distintas dadas de baja, su cuenta queda inactiva.
+
+La bandeja **Comentarios denunciados** muestra al autor los casos pendientes de sus publicaciones, con las denuncias más recientes primero. Eliminar un comentario cambia su estado y lo oculta del detalle. Se reutilizan las tablas `denuncias_imagenes` y `denuncias_comentarios` del esquema. Las denuncias de imagen que ya estaban cargadas, incluidas las del seed, también se toman en cuenta al comprobar si se permite editar.

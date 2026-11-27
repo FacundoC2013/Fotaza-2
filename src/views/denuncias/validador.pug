@@ -1,0 +1,23 @@
+extends ../layout
+
+block contenido
+  h1.mb-4= titulo
+  if !casos.length
+    p.fotaza-muted No hay imágenes pendientes de revisión.
+  each caso in casos
+    - const imagen = caso.imagen
+    .card.mb-3
+      .card-body
+        h2.h5
+          a.fotaza-link(href="/publicaciones/" + imagen.publicacion.id_publicacion)= imagen.publicacion.titulo
+        h3.h6= imagen.titulo || "Imagen denunciada"
+        img.img-thumbnail.mb-3(src=imagen.ruta_archivo, alt=imagen.titulo || "Imagen denunciada", width="180")
+        ul
+          each denuncia in caso.denuncias
+            li
+              strong= denuncia.motivo
+              p= denuncia.descripcion
+        form.d-flex.flex-wrap.gap-2(method="POST", action="/denuncias/validador/imagenes/" + imagen.id_imagen)
+          input(type="hidden", name="_csrf", value=csrfToken)
+          button.btn.btn-outline-secondary(type="submit", name="accion", value="desestimar") Desestimar denuncias de esta imagen
+          button.btn.btn-outline-danger(type="submit", name="accion", value="bajar") Dar de baja la publicación

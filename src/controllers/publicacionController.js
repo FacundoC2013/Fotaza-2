@@ -12,6 +12,7 @@ const {
   Comentario,
   Valoracion,
   Seguidor,
+  DenunciaImagen,
 } = require("../models");
 
 async function verDetallePublicacion(req, res) {
@@ -96,6 +97,8 @@ async function verDetallePublicacion(req, res) {
       Number(publicacion.autor.id_usuario) === Number(idUsuarioActual)
     );
 
+    publicacion.puedeEditar = publicacion.esAutor &&
+      await estadoEdicion(publicacion, req.session.usuario) === 200;
     publicacion.sigueAutor = false;
 
     if (idUsuarioActual && !publicacion.esAutor && publicacion.autor) {
@@ -344,11 +347,19 @@ async function guardarNuevaPublicacion(req, res) {
   }
 }
 
-function estadoEdicion(publicacion, usuario) {
+async function estadoEdicion(publicacion, usuario, transaction) {
   if (!publicacion || publicacion.estado === "bajada") return 404;
   if (Number(publicacion.id_usuario) !== Number(usuario.id_usuario) ||
       publicacion.estado !== "activa" || !publicacion.permite_editar) return 403;
-  return 200;
+  // También cubre denuncias que ya existían antes de habilitar este módulo.
+  const pendiente = await DenunciaImagen.findOne({
+    attributes: ["id_denuncia_imagen"],
+    where: { estado: "pendiente" },
+    include: [{ model: Imagen, as: "imagen", attributes: [], required: true,
+      where: { id_publicacion: publicacion.id_publicacion } }],
+    transaction,
+  });
+  return pendiente ? 403 : 200;
 }
 
 function responderEdicionBloqueada(res, estado) {
@@ -372,7 +383,7 @@ async function mostrarFormularioEdicion(req, res, next) {
     const publicacion = await Publicacion.findByPk(req.params.id, {
       include: [{ model: Imagen, as: "imagenes" }, { model: Etiqueta, as: "etiquetas" }],
     });
-    const estado = estadoEdicion(publicacion, req.session.usuario);
+    const estado = await estadoEdicion(publicacion, req.session.usuario);
     if (estado !== 200) return responderEdicionBloqueada(res, estado);
     return mostrarEdicion(res, publicacion, publicacion.imagenes);
   } catch (error) {
@@ -386,7 +397,7 @@ async function guardarEdicion(req, res, next) {
     const resultado = await sequelize.transaction(async (transaction) => {
       // Bloquear la fila evita editar mientras cambia el estado de la publicación.
       const publicacion = await Publicacion.findByPk(req.params.id, { transaction, lock: true });
-      const estado = estadoEdicion(publicacion, req.session.usuario);
+      const estado = await estadoEdicion(publicacion, req.session.usuario, transaction);
       if (estado !== 200) return { estado };
 
       const imagenes = await Imagen.findAll({ where: { id_publicacion: publicacion.id_publicacion }, transaction });
