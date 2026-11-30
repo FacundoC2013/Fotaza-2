@@ -10,53 +10,36 @@ html(lang="es")
   body
     .fotaza-app
       aside.fotaza-sidebar
-        a.fotaza-sidebar-brand(href="/") Fotaza 2
-
-        nav.fotaza-sidebar-nav
-          a.fotaza-sidebar-link(href="/") Inicio
-
+        .fotaza-sidebar-header
+          a.fotaza-sidebar-brand(href="/") Fotaza 2
           if usuario
-            a.fotaza-sidebar-link(href="/publicaciones/siguiendo") Siguiendo
-            a.fotaza-sidebar-link(href="/publicaciones/nueva") Crear
-            a.fotaza-sidebar-link(href=`/usuarios/${usuario.id_usuario}`) Mi perfil
-
-            a.fotaza-sidebar-link(href="/denuncias/comentarios") Comentarios denunciados
-            if usuario.rol === "validador"
-              a.fotaza-sidebar-link(href="/denuncias/validador") Cola de moderación
-
-            a.fotaza-sidebar-link(href="/intereses") Intereses y conversaciones
             a.fotaza-sidebar-link(href="/notificaciones") Notificaciones
-            a.fotaza-sidebar-link(href="/favoritos") Mis favoritos
-            a.fotaza-sidebar-link(href="/colecciones") Mis colecciones
+          button.fotaza-menu-toggle.btn.btn-outline-light.btn-sm(type="button", data-bs-toggle="collapse", data-bs-target="#fotaza-menu", aria-controls="fotaza-menu", aria-expanded="false") Menú
 
-        .fotaza-sidebar-footer
-          if usuario
-            .fotaza-user-mini
-              .fotaza-avatar= usuario.nombre.charAt(0).toUpperCase()
-              .fotaza-user-data
-                small Sesión iniciada
-                strong #{usuario.nombre}
+        #fotaza-menu.collapse.fotaza-menu
+          nav.fotaza-sidebar-nav(aria-label="Principal")
+            a.fotaza-sidebar-link(href="/", aria-current=rutaActual === "/" ? "page" : false) Inicio
+            a.fotaza-sidebar-link(href="/publicaciones/buscar", aria-current=rutaActual === "/publicaciones/buscar" ? "page" : false) Explorar
+            if usuario
+              a.fotaza-sidebar-link.fotaza-create-link(href="/publicaciones/nueva", aria-current=rutaActual === "/publicaciones/nueva" ? "page" : false) Crear publicación
+              a.fotaza-sidebar-link(href="/publicaciones/siguiendo", aria-current=rutaActual === "/publicaciones/siguiendo" ? "page" : false) Siguiendo
+              a.fotaza-sidebar-link(href="/favoritos", aria-current=rutaActual === "/favoritos" || rutaActual.startsWith("/colecciones") ? "page" : false) Guardados
+              a.fotaza-sidebar-link(href="/intereses", aria-current=rutaActual.startsWith("/intereses") ? "page" : false) Conversaciones
 
-            form(method="POST", action="/logout")
-              input(type="hidden", name="_csrf", value=csrfToken)
-              button.fotaza-logout(type="submit") Cerrar sesión
-
-          if !usuario
-            a.btn.btn-outline-light.btn-sm.w-100(href="/login") Iniciar sesión
+          .fotaza-sidebar-footer
+            if usuario
+              details.fotaza-account
+                summary= usuario.nombre + " · Cuenta"
+                a.fotaza-sidebar-link(href="/usuarios/" + usuario.id_usuario) Mi perfil
+                a.fotaza-sidebar-link(href="/denuncias/comentarios") Comentarios denunciados
+                if usuario.rol === "validador"
+                  a.fotaza-sidebar-link(href="/denuncias/validador") Cola de moderación
+                form(method="POST", action="/logout")
+                  input(type="hidden", name="_csrf", value=csrfToken)
+                  button.fotaza-logout(type="submit") Cerrar sesión
+            else
+              a.btn.btn-outline-light.btn-sm.w-100(href="/login") Iniciar sesión
 
       main.fotaza-content
-        .fotaza-top-search
-          form(method="GET", action="/publicaciones/buscar")
-            input.form-control(
-              type="text",
-              name="q",
-              placeholder="Buscar fotos, autores o etiquetas..."
-            )
-            button.btn.btn-fotaza(type="submit") Buscar
-
-          .fotaza-advanced-search
-            a(href="/publicaciones/buscar") Búsqueda avanzada
-
         block contenido
-
     script(src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js")

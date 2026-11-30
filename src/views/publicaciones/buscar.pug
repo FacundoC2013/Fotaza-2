@@ -4,29 +4,38 @@ block contenido
   section.fotaza-header
     p.fotaza-eyebrow Búsqueda
     h1 Buscar publicaciones
-    p Encontrá fotos por texto, licencia, etiqueta o valoración.
+    p Encontrá fotos por texto, autor, etiqueta o licencia.
 
   form.fotaza-filter-panel(method="GET", action="/publicaciones/buscar")
     .row.g-3.align-items-end
       .col-md-4
-        label.fotaza-filter-label Texto
-        input.form-control(
+        label.fotaza-filter-label(for="buscar-texto") Texto
+        input#buscar-texto.form-control(
           type="text",
-          name="q",
+          name="q", maxlength="200",
           placeholder="Título, autor, imagen o etiqueta..."
           value=busqueda || ""
         )
 
-      .col-md-3
-        label.fotaza-filter-label Licencia
-        select.form-select(name="licencia")
+      .col-6.col-md-4
+        label.fotaza-filter-label(for="buscar-autor") Autor
+        input#buscar-autor.form-control(name="autor", value=autor, maxlength="200")
+      .col-6.col-md-4
+        label.fotaza-filter-label(for="buscar-etiqueta") Etiqueta
+        select#buscar-etiqueta.form-select(name="etiqueta")
+          option(value="") Todas
+          each opcion in etiquetasDisponibles
+            option(value=opcion.nombre, selected=opcion.nombre.toLowerCase() === etiqueta.toLowerCase())= opcion.nombre
+      .col-6.col-md-3
+        label.fotaza-filter-label(for="buscar-licencia") Licencia
+        select#buscar-licencia.form-select(name="licencia")
           option(value="") Todas
           option(value="sin_copyright", selected=licencia === "sin_copyright") Sin copyright
           option(value="con_copyright", selected=licencia === "con_copyright") Con copyright
 
-      .col-md-3
-        label.fotaza-filter-label Orden
-        select.form-select(name="orden")
+      .col-6.col-md-3
+        label.fotaza-filter-label(for="buscar-orden") Orden
+        select#buscar-orden.form-select(name="orden")
           option(value="recientes", selected=orden === "recientes") Más recientes
           option(value="antiguas", selected=orden === "antiguas") Más antiguas
           option(value="titulo", selected=orden === "titulo") Título
@@ -35,14 +44,13 @@ block contenido
       .col-md-2
         button.btn.btn-fotaza.w-100(type="submit") Buscar
 
-    if etiqueta
-      input(type="hidden", name="etiqueta", value=etiqueta)
-
-  if busqueda || licencia || etiqueta || (orden && orden !== "recientes")
+  if busqueda || autor || licencia || etiqueta || (orden && orden !== "recientes")
     .fotaza-applied-filters
       strong Filtros:
       if busqueda
         span Texto: "#{busqueda}"
+      if autor
+        span Autor: #{autor}
       if licencia
         span Licencia: #{licencia}
       if etiqueta

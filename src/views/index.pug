@@ -11,7 +11,11 @@ block contenido
       | No hay publicaciones disponibles.
   else
     .fotaza-grid
-      each publicacion in publicaciones
+      each publicacion, indice in publicaciones
+        if indice === 0 && rankingCantidad
+          h2.fotaza-grid-heading Mejor valoradas
+        if indice === rankingCantidad
+          h2.fotaza-grid-heading Recientes
         article.fotaza-card
           if publicacion.imagenes && publicacion.imagenes.length > 0
             a.fotaza-image-link(href=`/publicaciones/${publicacion.id_publicacion}`)
@@ -43,4 +47,4 @@ block contenido
             if publicacion.etiquetas && publicacion.etiquetas.length > 0
               .d-flex.flex-wrap.gap-2
                 each etiqueta in publicacion.etiquetas
-                  a.badge.fotaza-chip.text-decoration-none(href=`/publicaciones/buscar?q=${etiqueta.nombre}`)= etiqueta.nombre
+                  a.badge.fotaza-chip.text-decoration-none(href=`/publicaciones/buscar?etiqueta=${encodeURIComponent(etiqueta.nombre)}`)= etiqueta.nombre

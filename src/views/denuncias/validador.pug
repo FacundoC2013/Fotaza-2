@@ -12,11 +12,13 @@ block contenido
           a.fotaza-link(href="/publicaciones/" + imagen.publicacion.id_publicacion)= imagen.publicacion.titulo
         h3.h6= imagen.titulo || "Imagen denunciada"
         img.img-thumbnail.mb-3(src=imagen.ruta_archivo, alt=imagen.titulo || "Imagen denunciada", width="180")
-        ul
-          each denuncia in caso.denuncias
-            li
-              strong= denuncia.motivo
-              p= denuncia.descripcion
+        details.mb-3
+          summary= caso.denuncias.length + " denuncias pendientes"
+          ul.mt-2
+            each denuncia in caso.denuncias
+              li
+                strong= denuncia.motivo
+                p= denuncia.descripcion
         form.d-flex.flex-wrap.gap-2(method="POST", action="/denuncias/validador/imagenes/" + imagen.id_imagen)
           input(type="hidden", name="_csrf", value=csrfToken)
           button.btn.btn-outline-secondary(type="submit", name="accion", value="desestimar") Desestimar denuncias de esta imagen

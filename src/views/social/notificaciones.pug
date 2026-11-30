@@ -5,7 +5,7 @@ block contenido
   if !notificaciones.length
     p.fotaza-muted No tenés notificaciones.
   each notificacion in notificaciones
-    .card.mb-2(class=notificacion.leida ? "" : "border-primary")
+    .card.mb-2(class=notificacion.leida ? "" : "border-start border-3 border-primary")
       .card-body
         a.fotaza-link(href="/usuarios/" + notificacion.generador.id_usuario)= notificacion.generador.nombre + " " + notificacion.generador.apellido
         |  #{textos[notificacion.tipo]}.

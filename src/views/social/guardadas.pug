@@ -1,6 +1,7 @@
 extends ../layout
 
 block contenido
+  include guardados-nav
   if coleccion
     a.btn.btn-outline-secondary.mb-3(href="/colecciones") Volver a mis colecciones
   h1.mb-3= titulo

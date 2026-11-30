@@ -1,6 +1,7 @@
 extends ../layout
 
 block contenido
+  include guardados-nav
   h1.mb-4= titulo
   if error
     .alert.alert-danger= error

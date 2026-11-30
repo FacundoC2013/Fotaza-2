@@ -25,6 +25,7 @@ let imagenesCreadas = [];
 let cambiosPublicacion;
 const cambiosImagen = [];
 let fallaRegistroEtiquetas = false;
+let publicacionesConsulta;
 const rutas = [
   "/uploads/imagenes/seed/paisajes-la-punta-1.jpg",
   "/uploads/imagenes/seed/arquitectura-buenos-aires-1.jpg",
@@ -92,9 +93,13 @@ const models = {
       }
       return { ...instancia(publicacion()), async update(datos) { cambiosPublicacion = datos; } };
     },
-    async findAll({ where }) { return coincideEstado(where.estado) ? [instancia(publicacion())] : []; },
+    async findAll({ where, limit }) {
+      if (!publicacionesConsulta) return coincideEstado(where.estado) ? [instancia(publicacion())] : [];
+      const filas = publicacionesConsulta.filter((fila) => fila.estado !== where.estado[Op.ne]);
+      return filas.slice(0, limit ?? filas.length).map(instancia);
+    },
   },
-  Etiqueta: { async findOrCreate() { return [{ id_etiqueta: 1 }]; } },
+  Etiqueta: { async findAll() { return [{ nombre: "Paisaje" }]; }, async findOrCreate() { return [{ id_etiqueta: 1 }]; } },
   PublicacionEtiqueta: {
     async bulkCreate() {
       if (fallaRegistroEtiquetas) throw new Error("Fallo simulado al guardar las etiquetas");
@@ -389,6 +394,59 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
         if (!headers.Cookie) assert.ok(!html.includes(rutas[1]), url);
       }
     }
+  });
+  await t.test("Inicio reserva espacio para novedades y ordena fotos visibles por votos", async () => {
+    const generar = (id, titulo, imagenes, estado = "activa") => ({
+      ...publicacion(), id_publicacion: id, titulo, imagenes, estado,
+    });
+    const foto = (id, votos) => ({ ...imagen(id), valoraciones: votos.map((puntaje) => ({ puntaje })) });
+    publicacionesConsulta = [
+      ...Array.from({ length: 11 }, (_, i) => generar(20 + i, "Solo copyright", [foto(2, [5])])),
+      generar(4, "Nueva sin votos", [foto(1, [])]),
+      generar(3, "Un voto perfecto", [foto(1, [5])]),
+      generar(2, "Varios votos buenos", [foto(2, [5, 5, 5]), foto(1, [4, 4, 4, 4])]),
+      generar(1, "Oculta por baja", [foto(1, [5, 5, 5])], "bajada"),
+    ];
+    try {
+      const html = await (await verificar("/", 200)).text();
+      assert.ok(html.indexOf("Varios votos buenos") >= 0);
+      assert.ok(html.indexOf("Varios votos buenos") < html.indexOf("Un voto perfecto"));
+      assert.ok(html.indexOf("Recientes") < html.indexOf("Nueva sin votos"));
+      assert.doesNotMatch(html, /Solo copyright|Oculta por baja/);
+      assert.ok(!html.includes(rutas[1]));
+    } finally {
+      publicacionesConsulta = undefined;
+    }
+  });
+
+  await t.test("Explorar combina filtros y usa una portada de la licencia elegida", async () => {
+    publicacionesConsulta = [{ ...publicacion(), etiquetas: [{ nombre: "Paisaje" }] }];
+    try {
+      const headers = { Cookie: cookie };
+      const url = "/publicaciones/buscar?q=prueba&autor=Demo&etiqueta=Paisaje&licencia=con_copyright&orden=mejor_valoradas";
+      const html = await (await verificar(url, 200, { headers })).text();
+      assert.match(html, /Resultados encontrados/);
+      assert.ok(html.includes(rutas[1]));
+      assert.ok(!html.includes(rutas[0]));
+      assert.match(html, /<select[^>]+name="etiqueta"/);
+      assert.match(await (await verificar(url, 200)).text(), /No se encontraron publicaciones/);
+      await verificar("/publicaciones/buscar?q=a&q=b", 400);
+      await verificar("/publicaciones/buscar?orden=invalido", 400);
+      await verificar("/publicaciones/buscar?licencia=invalida", 400);
+    } finally {
+      publicacionesConsulta = undefined;
+    }
+  });
+
+  await t.test("el menú mantiene los accesos sociales y protege moderación", async () => {
+    const html = await (await verificar("/", 200, { headers: { Cookie: cookie } })).text();
+    assert.match(html, /href="\/favoritos"[^>]*>Guardados/);
+    assert.match(html, /href="\/intereses"[^>]*>Conversaciones/);
+    assert.match(html, /<details[^>]*>.*Comentarios denunciados/);
+    assert.doesNotMatch(html, /Cola de moderación/);
+    await verificar("/denuncias/validador", 403, { headers: { Cookie: cookie } });
+    const visitante = await (await verificar("/", 200)).text();
+    assert.doesNotMatch(visitante, /Crear publicación|Cola de moderación/);
   });
   await t.test("autor conserva cierre, reapertura y comentario; valoración propia bloqueada", async () => {
     const options = { method: "POST", headers: { Cookie: cookie,

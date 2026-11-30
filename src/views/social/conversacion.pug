@@ -1,7 +1,7 @@
 extends ../layout
 
 block contenido
-  a.btn.btn-outline-secondary.mb-3(href="/intereses") Volver a intereses
+  a.btn.btn-outline-secondary.mb-3(href="/intereses") Volver a conversaciones
   h1.mb-3= titulo
   p
     a.fotaza-link(href="/publicaciones/" + interes.imagen.id_publicacion)= interes.imagen.titulo || interes.imagen.publicacion.titulo
@@ -14,7 +14,7 @@ block contenido
   if !mensajes.length
     p.fotaza-muted Todavía no hay mensajes.
   each mensaje in mensajes
-    .card.mb-2
+    .card.fotaza-message.mb-2(class=Number(mensaje.id_usuario_emisor) === Number(usuario.id_usuario) ? "fotaza-message-own" : "")
       .card-body
         strong= mensaje.emisor.nombre + " " + mensaje.emisor.apellido
         time.d-block.small.text-muted(datetime=mensaje.fecha_envio.toISOString())= mensaje.fecha_envio.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })

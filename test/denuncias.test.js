@@ -214,6 +214,7 @@ test("denuncias y moderación por HTTP sin MySQL", async (t) => {
     await enviar(imagenUrl(1), 302, 5, justificacion);
     const html = await (await ver(cola, 200, 7)).text();
     assert.match(html, /Foto 1/);
+    assert.match(html, /href="\/denuncias\/validador">Cola de moderación/);
     assert.doesNotMatch(html, /Foto 2/);
     assert.match(html, /Justificación de prueba/);
     await ver(cola, 403, 2);

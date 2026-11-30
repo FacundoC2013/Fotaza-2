@@ -844,3 +844,94 @@ a {
     width: 100%;
   }
 }
+
+.fotaza-sidebar {
+  overflow-y: auto;
+}
+
+.fotaza-sidebar-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.fotaza-sidebar-header .fotaza-sidebar-brand {
+  margin: 0 auto 0 0;
+}
+
+.fotaza-sidebar-header .fotaza-sidebar-link {
+  font-size: .875rem;
+  padding: 4px;
+}
+
+.fotaza-menu-toggle {
+  display: none;
+}
+
+.fotaza-menu {
+  flex: 1;
+  min-height: 0;
+}
+
+.fotaza-sidebar-link[aria-current="page"],
+.fotaza-create-link {
+  background: #1f2937;
+  color: #fff;
+}
+
+.fotaza-account .fotaza-sidebar-link {
+  display: block;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.fotaza-grid-heading {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  font-size: 1.25rem;
+}
+
+.fotaza-save-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.fotaza-message {
+  max-width: 42rem;
+}
+
+.fotaza-message-own {
+  background: #f3f4f6;
+  border-left: 3px solid #e85d3f;
+}
+
+@media (min-width: 901px) {
+  .fotaza-menu.collapse {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 900px) {
+  .fotaza-sidebar {
+    padding: 10px 16px;
+  }
+
+  .fotaza-sidebar-header {
+    margin-bottom: 0;
+  }
+
+  .fotaza-menu-toggle {
+    display: inline-block;
+  }
+
+  .fotaza-menu.show {
+    padding-top: 10px;
+  }
+}

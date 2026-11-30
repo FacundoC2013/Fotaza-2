@@ -442,17 +442,31 @@ async function guardarEdicion(req, res, next) {
 }
 async function buscarPublicaciones(req, res) {
   try {
-    const busqueda = req.query.q ? req.query.q.trim() : "";
-    const licencia = req.query.licencia ? req.query.licencia.trim() : "";
-    const etiqueta = req.query.etiqueta ? req.query.etiqueta.trim() : "";
-    const orden = req.query.orden || "recientes";
-    const hayConsulta = Object.keys(req.query).length > 0;
-    const hayOrdenEspecial = orden && orden !== "recientes";
+    const { q, autor: filtroAutor, licencia: filtroLicencia, etiqueta: filtroEtiqueta, orden: filtroOrden } = req.query;
+    if ([q, filtroAutor, filtroLicencia, filtroEtiqueta, filtroOrden]
+      .some((valor) => valor !== undefined && (typeof valor !== "string" || valor.length > 200))) {
+      return res.status(400).send("Parámetros de búsqueda inválidos.");
+    }
 
+    const busqueda = (q || "").trim();
+    const autor = (filtroAutor || "").trim();
+    const textoBusqueda = busqueda.toLowerCase();
+    const textoAutor = autor.toLowerCase();
+    const licencia = (filtroLicencia || "").trim();
+    const etiqueta = (filtroEtiqueta || "").trim();
+    const textoEtiqueta = etiqueta.toLowerCase();
+    const orden = filtroOrden || "recientes";
+    if (!["", "sin_copyright", "con_copyright"].includes(licencia) ||
+        !["recientes", "antiguas", "titulo", "mejor_valoradas"].includes(orden)) {
+      return res.status(400).send("Licencia u orden de búsqueda inválido.");
+    }
+
+    const etiquetasDisponibles = await Etiqueta.findAll({ attributes: ["nombre"], order: [["nombre", "ASC"]] });
+    const hayConsulta = Object.keys(req.query).length > 0;
     if (!hayConsulta) {
       return res.render("publicaciones/buscar", {
         titulo: "Buscar publicaciones",
-        busqueda,
+        busqueda, autor, etiquetasDisponibles,
         licencia,
         etiqueta,
         orden,
@@ -516,6 +530,10 @@ async function buscarPublicaciones(req, res) {
           );
         }
 
+        if (licencia) {
+          publicacionPlano.imagenes = publicacionPlano.imagenes.filter((imagen) => imagen.licencia === licencia);
+        }
+
         const valoraciones = publicacionPlano.imagenes.flatMap((imagen) =>
           imagen.valoraciones ? imagen.valoraciones : []
         );
@@ -543,15 +561,9 @@ async function buscarPublicaciones(req, res) {
               return false;
              }
 
-        const textoBusqueda = busqueda.toLowerCase();
-        const textoEtiqueta = etiqueta.toLowerCase();
-
-        const coincideAutor =
-          publicacion.autor &&
-          `${publicacion.autor.nombre} ${publicacion.autor.apellido}`
-            .toLowerCase()
-            .includes(textoBusqueda);
-
+        const nombreAutor = publicacion.autor
+          ? (publicacion.autor.nombre + " " + publicacion.autor.apellido).toLowerCase()
+          : "";
         const coincideImagen = publicacion.imagenes.some((imagen) => {
           const tituloImagen = imagen.titulo || "";
           const descripcionImagen = imagen.descripcion || "";
@@ -581,15 +593,11 @@ async function buscarPublicaciones(req, res) {
         const coincideTexto =
           !busqueda ||
           coincidePublicacion ||
-          coincideAutor ||
+          nombreAutor.includes(textoBusqueda) ||
           coincideImagen ||
           coincideEtiquetaTexto;
 
-        const coincideLicencia =
-          !licencia ||
-          publicacion.imagenes.some((imagen) => imagen.licencia === licencia);
-
-        return coincideTexto && coincideLicencia && coincideEtiquetaFiltro;
+        return coincideTexto && coincideEtiquetaFiltro && nombreAutor.includes(textoAutor);
       });
 
     if (orden === "antiguas") {
@@ -614,7 +622,7 @@ async function buscarPublicaciones(req, res) {
 
     res.render("publicaciones/buscar", {
       titulo: "Buscar publicaciones",
-      busqueda,
+      busqueda, autor, etiquetasDisponibles,
       licencia,
       etiqueta,
       orden,
