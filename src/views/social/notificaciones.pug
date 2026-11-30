@@ -1,0 +1,16 @@
+extends ../layout
+
+block contenido
+  h1.mb-4= titulo
+  if !notificaciones.length
+    p.fotaza-muted No tenés notificaciones.
+  each notificacion in notificaciones
+    .card.mb-2(class=notificacion.leida ? "" : "border-primary")
+      .card-body
+        a.fotaza-link(href="/usuarios/" + notificacion.generador.id_usuario)= notificacion.generador.nombre + " " + notificacion.generador.apellido
+        |  #{textos[notificacion.tipo]}.
+        time.d-block.small.text-muted(datetime=notificacion.fecha_creacion.toISOString())= notificacion.fecha_creacion.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })
+        if !notificacion.leida
+          form.mt-2(method="POST", action="/notificaciones/" + notificacion.id_notificacion + "/leida")
+            input(type="hidden", name="_csrf", value=csrfToken)
+            button.btn.btn-outline-primary.btn-sm(type="submit") Marcar como leída

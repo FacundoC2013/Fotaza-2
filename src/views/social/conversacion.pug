@@ -1,0 +1,32 @@
+extends ../layout
+
+block contenido
+  a.btn.btn-outline-secondary.mb-3(href="/intereses") Volver a intereses
+  h1.mb-3= titulo
+  p
+    a.fotaza-link(href="/publicaciones/" + interes.imagen.id_publicacion)= interes.imagen.titulo || interes.imagen.publicacion.titulo
+  p
+    each persona, indice in [interes.interesado, interes.imagen.publicacion.autor]
+      if indice
+        = " y "
+      a.fotaza-link(href="/usuarios/" + persona.id_usuario)= persona.nombre + " " + persona.apellido
+
+  if !mensajes.length
+    p.fotaza-muted Todavía no hay mensajes.
+  each mensaje in mensajes
+    .card.mb-2
+      .card-body
+        strong= mensaje.emisor.nombre + " " + mensaje.emisor.apellido
+        time.d-block.small.text-muted(datetime=mensaje.fecha_envio.toISOString())= mensaje.fecha_envio.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })
+        p.mb-0.text-break(style="white-space: pre-wrap")= mensaje.texto
+
+  if error
+    .alert.alert-danger.mt-3= error
+  if interes.estado === "abierto"
+    form.mt-3(method="POST", action="/intereses/" + interes.id_interes)
+      input(type="hidden", name="_csrf", value=csrfToken)
+      label.form-label(for="texto") Mensaje
+      textarea#texto.form-control.mb-2(name="texto", rows="4", maxlength="2000", required)
+      button.btn.btn-fotaza(type="submit") Enviar mensaje
+  else
+    p.fotaza-muted Esta conversación está cerrada.

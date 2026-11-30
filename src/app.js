@@ -7,6 +7,7 @@ const indexRoutes = require("./routes/index.routes");
 const authRoutes = require("./routes/auth.routes");
 const publicacionesRoutes = require("./routes/publicaciones.routes");
 const imagenesRoutes = require("./routes/imagenes.routes");
+const socialRoutes = require("./routes/social.routes");
 const denunciasRoutes = require("./routes/denuncias.routes");
 const usuariosRoutes = require("./routes/usuarios.routes");
 const { servirArchivoImagen } = require("./controllers/imagenController");
@@ -62,6 +63,7 @@ app.use("/publicaciones", publicacionesRoutes);
 app.use("/imagenes", imagenesRoutes);
 app.use("/usuarios", usuariosRoutes);
 app.use("/denuncias", denunciasRoutes);
+app.use("/", socialRoutes);
 // Ruta no encontrada
 app.use((req, res) => {
   res.status(404).send("Página no encontrada");

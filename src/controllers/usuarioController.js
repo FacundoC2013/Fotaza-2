@@ -1,4 +1,5 @@
-const { Usuario, Seguidor, Publicacion, Imagen } = require("../models");
+const { sequelize, Usuario, Seguidor, Publicacion, Imagen } = require("../models");
+const { registrarNotificacion } = require("./notificacionController");
 const { Op } = require("sequelize");
 
 function obtenerRutaRetorno(req) {
@@ -166,14 +167,14 @@ async function seguirUsuario(req, res) {
       return res.status(404).send("Usuario no encontrado");
     }
 
-    const [, seguimientoCreado] = await Seguidor.findOrCreate({
-      where: {
-        id_seguidor: idSeguidor,
-        id_seguido: idSeguido,
-      },
-      defaults: {
-        fecha_creacion: new Date(),
-      },
+    const seguimientoCreado = await sequelize.transaction(async (transaction) => {
+      const [, creado] = await Seguidor.findOrCreate({
+        where: { id_seguidor: idSeguidor, id_seguido: idSeguido },
+        defaults: { fecha_creacion: new Date() },
+        transaction,
+      });
+      if (creado) await registrarNotificacion(idSeguido, idSeguidor, "nuevo_seguidor", transaction);
+      return creado;
     });
 
     if (!seguimientoCreado) {

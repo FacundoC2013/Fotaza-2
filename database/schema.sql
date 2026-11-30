@@ -8,6 +8,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS mensajes;
 DROP TABLE IF EXISTS intereses_compra;
+DROP TABLE IF EXISTS favoritos;
 DROP TABLE IF EXISTS coleccion_publicacion;
 DROP TABLE IF EXISTS colecciones;
 DROP TABLE IF EXISTS notificaciones;
@@ -277,6 +278,17 @@ CREATE TABLE coleccion_publicacion (
         FOREIGN KEY (id_publicacion)
         REFERENCES publicaciones(id_publicacion)
         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE favoritos (
+    id_usuario INT NOT NULL,
+    id_publicacion INT NOT NULL,
+    fecha_agregado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_usuario, id_publicacion),
+    CONSTRAINT fk_favoritos_usuario FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    CONSTRAINT fk_favoritos_publicacion FOREIGN KEY (id_publicacion)
+        REFERENCES publicaciones(id_publicacion) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE intereses_compra (

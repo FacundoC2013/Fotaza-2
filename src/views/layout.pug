@@ -24,9 +24,10 @@ html(lang="es")
             if usuario.rol === "validador"
               a.fotaza-sidebar-link(href="/denuncias/validador") Cola de moderación
 
-            .fotaza-sidebar-section Próximamente
-            span.fotaza-sidebar-link.fotaza-disabled Notificaciones
-            span.fotaza-sidebar-link.fotaza-disabled Mensajes
+            a.fotaza-sidebar-link(href="/intereses") Intereses y conversaciones
+            a.fotaza-sidebar-link(href="/notificaciones") Notificaciones
+            a.fotaza-sidebar-link(href="/favoritos") Mis favoritos
+            a.fotaza-sidebar-link(href="/colecciones") Mis colecciones
 
         .fotaza-sidebar-footer
           if usuario

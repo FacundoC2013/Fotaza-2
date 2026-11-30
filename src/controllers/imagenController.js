@@ -1,4 +1,5 @@
 const { sequelize, Imagen, Comentario, Valoracion, Publicacion } = require("../models");
+const { registrarNotificacion } = require("./notificacionController");
 const path = require("path");
 
 // Conserva las URLs existentes, pero autoriza cada entrega antes de leer el archivo.
@@ -90,6 +91,7 @@ async function comentarImagen(req, res) {
       await Comentario.create({
         id_usuario: idUsuario, id_imagen: idImagen, texto, estado: "activo", fecha_creacion: new Date(),
       }, { transaction });
+      await registrarNotificacion(publicacion.id_usuario, idUsuario, "comentario", transaction);
       return { idPublicacion: publicacion.id_publicacion };
     });
     return volverAlDetalle(res, resultado);
@@ -119,6 +121,7 @@ async function valorarImagen(req, res) {
         return { idPublicacion, error: "Ya valoraste esta imagen anteriormente." };
       }
       await Valoracion.create({ ...where, puntaje, fecha_creacion: new Date() }, { transaction });
+      await registrarNotificacion(publicacion.id_usuario, idUsuario, "valoracion", transaction);
       return { idPublicacion, exito: "Valoracion registrada correctamente." };
     });
     return volverAlDetalle(res, resultado);
@@ -154,6 +157,7 @@ async function cambiarEstadoComentarios(req, res) {
 
 module.exports = {
   servirArchivoImagen,
+  modificarImagenDisponible,
   comentarImagen,
   valorarImagen,
   cambiarEstadoComentarios,

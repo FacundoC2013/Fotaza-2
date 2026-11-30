@@ -1,0 +1,23 @@
+extends ../layout
+
+block contenido
+  h1.mb-4= titulo
+  if error
+    .alert.alert-danger= error
+  form.card.mb-4(method="POST", action="/colecciones")
+    .card-body
+      input(type="hidden", name="_csrf", value=csrfToken)
+      label.form-label(for="nombre") Nombre
+      input#nombre.form-control.mb-3(name="nombre", value=datos.nombre, maxlength="100", required)
+      label.form-label(for="descripcion") Descripción
+      textarea#descripcion.form-control.mb-3(name="descripcion", rows="2", maxlength="2000")= datos.descripcion
+      button.btn.btn-fotaza(type="submit") Crear colección
+  if !colecciones.length
+    p.fotaza-muted Todavía no creaste colecciones.
+  each coleccion in colecciones
+    .card.mb-2
+      .card-body
+        h2.h6
+          a.fotaza-link(href="/colecciones/" + coleccion.id_coleccion)= coleccion.nombre
+        if coleccion.descripcion
+          p.mb-0= coleccion.descripcion

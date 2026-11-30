@@ -1,0 +1,19 @@
+extends ../layout
+
+block contenido
+  if coleccion
+    a.btn.btn-outline-secondary.mb-3(href="/colecciones") Volver a mis colecciones
+  h1.mb-3= titulo
+  if coleccion && coleccion.descripcion
+    p= coleccion.descripcion
+  if !entradas.length
+    p.fotaza-muted No hay publicaciones guardadas disponibles.
+  each entrada in entradas
+    .card.mb-2
+      .card-body
+        h2.h6
+          a.fotaza-link(href="/publicaciones/" + entrada.id_publicacion)= entrada.publicacion.titulo
+        form(method="POST", action=coleccion ? "/colecciones/" + coleccion.id_coleccion + "/publicaciones" : "/favoritos/publicaciones/" + entrada.id_publicacion)
+          input(type="hidden", name="_csrf", value=csrfToken)
+          input(type="hidden", name="id_publicacion", value=entrada.id_publicacion)
+          button.btn.btn-outline-secondary.btn-sm(type="submit", name="accion", value="quitar") Quitar publicación

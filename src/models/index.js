@@ -11,6 +11,13 @@ const Valoracion = require("./Valoracion");
 const Seguidor = require("./Seguidor");
 const DenunciaImagen = require("./DenunciaImagen");
 const DenunciaComentario = require("./DenunciaComentario");
+const InteresCompra = require("./InteresCompra");
+const Mensaje = require("./Mensaje");
+const Notificacion = require("./Notificacion");
+const Coleccion = require("./Coleccion");
+const ColeccionPublicacion = require("./ColeccionPublicacion");
+const Favorito = require("./Favorito");
+
 // Rol - Usuario
 Rol.hasMany(Usuario, {
   foreignKey: "id_rol",
@@ -134,8 +141,26 @@ DenunciaImagen.belongsTo(Usuario, { foreignKey: "id_usuario", as: "denunciante" 
 DenunciaComentario.belongsTo(Comentario, { foreignKey: "id_comentario", as: "comentario" });
 DenunciaComentario.belongsTo(Usuario, { foreignKey: "id_usuario", as: "denunciante" });
 
+InteresCompra.belongsTo(Usuario, { foreignKey: "id_usuario", as: "interesado" });
+InteresCompra.belongsTo(Imagen, { foreignKey: "id_imagen", as: "imagen" });
+Mensaje.belongsTo(InteresCompra, { foreignKey: "id_interes", as: "interes" });
+Mensaje.belongsTo(Usuario, { foreignKey: "id_usuario_emisor", as: "emisor" });
+Notificacion.belongsTo(Usuario, { foreignKey: "id_usuario_generador", as: "generador" });
+Notificacion.belongsTo(Usuario, { foreignKey: "id_usuario_receptor", as: "destinatario" });
+Coleccion.belongsTo(Usuario, { foreignKey: "id_usuario", as: "propietario" });
+ColeccionPublicacion.belongsTo(Coleccion, { foreignKey: "id_coleccion", as: "coleccion" });
+ColeccionPublicacion.belongsTo(Publicacion, { foreignKey: "id_publicacion", as: "publicacion" });
+Favorito.belongsTo(Usuario, { foreignKey: "id_usuario", as: "propietario" });
+Favorito.belongsTo(Publicacion, { foreignKey: "id_publicacion", as: "publicacion" });
+
 module.exports = {
   sequelize,
+  InteresCompra,
+  Mensaje,
+  Notificacion,
+  Coleccion,
+  ColeccionPublicacion,
+  Favorito,
   Rol,
   Usuario,
   Publicacion,

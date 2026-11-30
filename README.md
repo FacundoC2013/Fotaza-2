@@ -311,3 +311,32 @@ Desde el detalle, los usuarios activos pueden denunciar imágenes ajenas y comen
 La primera denuncia de imagen bloquea la edición de la publicación. El rol `validador` ve un caso cuando la misma imagen reúne cuatro denunciantes distintos con denuncias pendientes. Desestimar resuelve las denuncias pendientes de esa imagen y devuelve la edición cuando se resolvieron todas las pendientes de la publicación. Dar de baja cierra la publicación completa, registra como aceptadas las denuncias pendientes de sus imágenes y deja el historial en la base. Cuando el autor llega a tres publicaciones distintas dadas de baja, su cuenta queda inactiva.
 
 La bandeja **Comentarios denunciados** muestra al autor los casos pendientes de sus publicaciones, con las denuncias más recientes primero. Eliminar un comentario cambia su estado y lo oculta del detalle. Se reutilizan las tablas `denuncias_imagenes` y `denuncias_comentarios` del esquema. Las denuncias de imagen que ya estaban cargadas, incluidas las del seed, también se toman en cuenta al comprobar si se permite editar.
+
+## Funciones sociales
+
+En el detalle de una publicación disponible, **Me interesa** abre una conversación entre el usuario interesado y el autor de la imagen. La sección **Intereses y conversaciones** reúne los intereses enviados y recibidos, con enlaces a los perfiles. El historial es privado y las conversaciones de publicaciones dadas de baja quedan fuera de la bandeja.
+
+**Notificaciones** muestra los nuevos comentarios, valoraciones, intereses y seguidores. La acción y su notificación se guardan en la misma transacción. La cuenta que genera el evento no se notifica a sí misma.
+
+**Mis favoritos** y **Mis colecciones** son privados. Guardá una publicación desde su detalle y quitála desde la lista correspondiente. Las publicaciones dadas de baja se ocultan de ambas listas.
+
+### Actualizar una base existente
+
+Si ya tenés una base local `fotaza2` con las tablas `usuarios` y `publicaciones`, ejecutá este bloque en tu cliente MySQL antes de arrancar la app.
+
+```sql
+USE fotaza2;
+
+CREATE TABLE IF NOT EXISTS favoritos (
+    id_usuario INT NOT NULL,
+    id_publicacion INT NOT NULL,
+    fecha_agregado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_usuario, id_publicacion),
+    CONSTRAINT fk_favoritos_usuario FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    CONSTRAINT fk_favoritos_publicacion FOREIGN KEY (id_publicacion)
+        REFERENCES publicaciones(id_publicacion) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+Si `favoritos` ya existe, MySQL la deja intacta. Para una instalación nueva, `database/schema.sql` ya incluye la tabla. Reservá `npm run db:init` para instalaciones nuevas, porque recrea las tablas y carga datos de prueba.

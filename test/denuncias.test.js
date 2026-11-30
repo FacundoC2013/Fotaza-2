@@ -66,6 +66,9 @@ const DenunciaImagen = tablaDenuncias("imagen");
 const DenunciaComentario = tablaDenuncias("comentario");
 let bloqueos;
 const models = {
+  Coleccion: { async findAll() { return []; } },
+  Favorito: { async findOne() { return null; } },
+  Notificacion: { async create() {} },
   sequelize: { async transaction(operacion) { return operacion({}); } },
   DenunciaImagen, DenunciaComentario, Rol: {}, Valoracion: {}, Etiqueta: {},
   Seguidor: { async findOne() { return null; } },

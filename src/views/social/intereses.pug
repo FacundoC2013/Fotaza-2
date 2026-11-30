@@ -1,0 +1,23 @@
+extends ../layout
+
+mixin relacion(intereses, recibidos)
+  if !intereses.length
+    p.fotaza-muted No hay intereses para mostrar.
+  each interes in intereses
+    - const persona = recibidos ? interes.interesado : interes.imagen.publicacion.autor
+    .card.mb-3
+      .card-body
+        h3.h6= interes.imagen.titulo || "Imagen"
+        p.mb-2
+          a.fotaza-link(href="/publicaciones/" + interes.imagen.id_publicacion)= interes.imagen.publicacion.titulo
+          if persona
+            = " · "
+            a.fotaza-link(href="/usuarios/" + persona.id_usuario)= persona.nombre + " " + persona.apellido
+        a.btn.btn-outline-secondary.btn-sm(href="/intereses/" + interes.id_interes) Abrir conversación
+
+block contenido
+  h1.mb-4= titulo
+  h2.h5 Recibidos
+  +relacion(recibidos, true)
+  h2.h5.mt-4 Enviados
+  +relacion(enviados, false)

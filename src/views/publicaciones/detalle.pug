@@ -56,6 +56,19 @@ block contenido
             input(type="hidden", name="volverA", value=`/publicaciones/${publicacion.id_publicacion}`)
             button.btn.btn-fotaza.btn-sm(type="submit") Seguir autor
 
+    if usuario
+      .d-flex.flex-wrap.align-items-end.gap-2.mt-3
+        form(method="POST", action="/favoritos/publicaciones/" + publicacion.id_publicacion)
+          input(type="hidden", name="_csrf", value=csrfToken)
+          button.btn.btn-outline-secondary.btn-sm(type="submit", name="accion", value=esFavorito ? "quitar" : "agregar")= esFavorito ? "Quitar de favoritos" : "Agregar a favoritos"
+        each coleccion in colecciones
+          form(method="POST", action="/colecciones/" + coleccion.id_coleccion + "/publicaciones")
+            input(type="hidden", name="_csrf", value=csrfToken)
+            input(type="hidden", name="id_publicacion", value=publicacion.id_publicacion)
+            button.btn.btn-outline-secondary.btn-sm(type="submit", name="accion", value="agregar") Guardar en #{coleccion.nombre}
+        if !colecciones.length
+          a.fotaza-link(href="/colecciones") Crear una colección
+
   h2.fotaza-section-title Imágenes
 
   if !publicacion.imagenes || publicacion.imagenes.length === 0
@@ -202,5 +215,7 @@ block contenido
                   a.fotaza-link(href="/login") iniciar sesión
                   | .
 
-              .mt-3
-                button.btn.btn-outline-secondary.btn-sm(type="button", disabled) Me interesa
+              if usuario && !publicacion.esAutor
+                form.mt-3(method="POST", action="/intereses/imagenes/" + imagen.id_imagen)
+                  input(type="hidden", name="_csrf", value=csrfToken)
+                  button.btn.btn-outline-secondary.btn-sm(type="submit") Me interesa

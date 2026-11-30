@@ -13,6 +13,8 @@ const {
   Valoracion,
   Seguidor,
   DenunciaImagen,
+  Coleccion,
+  Favorito,
 } = require("../models");
 
 async function verDetallePublicacion(req, res) {
@@ -140,12 +142,21 @@ async function verDetallePublicacion(req, res) {
       };
     });
 
+    let colecciones = [];
+    let esFavorito = false;
+    if (idUsuarioActual) {
+      colecciones = await Coleccion.findAll({
+        where: { id_usuario: idUsuarioActual }, attributes: ["id_coleccion", "nombre"],
+        order: [["nombre", "ASC"], ["id_coleccion", "ASC"]],
+      });
+      esFavorito = Boolean(await Favorito.findOne({
+        where: { id_usuario: idUsuarioActual, id_publicacion: idPublicacion },
+      }));
+    }
     res.render("publicaciones/detalle", {
-  titulo: publicacion.titulo,
-  publicacion,
-  error: req.query.error || null,
-  exito: req.query.exito || null,
-});
+      titulo: publicacion.titulo, publicacion, colecciones, esFavorito,
+      error: req.query.error || null, exito: req.query.exito || null,
+    });
   } catch (error) {
     console.error("Error al ver detalle de publicacion:", error);
     res.status(500).send("Error al cargar el detalle de la publicacion");
