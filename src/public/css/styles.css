@@ -538,17 +538,6 @@ a {
   background: #111827;
 }
 
-.fotaza-watermark {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 1.6rem;
-  font-weight: 850;
-  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
-  pointer-events: none;
-}
-
 .fotaza-detail-info h3 {
   font-weight: 850;
   margin-bottom: 10px;
@@ -730,31 +719,6 @@ a {
   border-radius: 14px;
   border: 1px solid #d1d5db;
   padding: 10px 12px;
-}
-
-.fotaza-test-users {
-  margin-top: 22px;
-  background: #f3f4f6;
-  border-radius: 18px;
-  padding: 14px;
-}
-
-.fotaza-test-users p {
-  color: #111827;
-  font-weight: 800;
-  margin-bottom: 8px;
-}
-
-.fotaza-test-users ul {
-  margin-bottom: 0;
-  padding-left: 18px;
-  color: #4b5563;
-  font-size: 0.9rem;
-}
-.fotaza-form-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px;
 }
 
 .fotaza-form-card {

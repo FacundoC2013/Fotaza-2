@@ -91,13 +91,6 @@ block contenido
                   alt=imagen.titulo || "Imagen de la publicación"
                 )
 
-              if imagen.marca_agua
-                .fotaza-watermark
-                  if imagen.texto_marca_agua
-                    | #{imagen.texto_marca_agua}
-                  else
-                    | Fotaza 2
-
           .col-lg-5
             .fotaza-detail-info
               h3= imagen.titulo || "Imagen sin título"

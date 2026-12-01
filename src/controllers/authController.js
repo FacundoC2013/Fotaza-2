@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const { UniqueConstraintError } = require("sequelize");
 const { Usuario, Rol } = require("../models");
 
 function mostrarLogin(req, res) {
@@ -12,7 +13,7 @@ async function procesarLogin(req, res) {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       return res.render("auth/login", {
         titulo: "Iniciar sesión",
         error: "Debe ingresar email y contraseña.",
@@ -75,6 +76,44 @@ async function procesarLogin(req, res) {
   }
 }
 
+function mostrarRegistro(req, res) {
+  res.render("auth/registro", { titulo: "Crear cuenta", datos: {}, error: null });
+}
+
+async function procesarRegistro(req, res) {
+  const { nombre, apellido, email, password } = req.body || {};
+  const datos = {
+    nombre: typeof nombre === "string" ? nombre.trim() : "",
+    apellido: typeof apellido === "string" ? apellido.trim() : "",
+    email: typeof email === "string" ? email.trim().toLowerCase() : "",
+  };
+  function mostrarError(estado, error) {
+    return res.status(estado).render("auth/registro", { titulo: "Crear cuenta", datos, error });
+  }
+
+  if (!datos.nombre || datos.nombre.length > 100 || !datos.apellido || datos.apellido.length > 100 ||
+      datos.email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email) ||
+      typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72) {
+    return mostrarError(400, "Revisá el nombre, apellido, email y contraseña (al menos 8 caracteres y hasta 72 bytes).");
+  }
+
+  try {
+    const rol = await Rol.findOne({ where: { nombre: "usuario" } });
+    if (!rol) throw new Error("Falta el rol usuario.");
+    await Usuario.create({
+      ...datos,
+      id_rol: rol.id_rol,
+      contrasenia_hash: await bcrypt.hash(password, 10),
+      fecha_registro: new Date(),
+    });
+    return res.redirect("/login");
+  } catch (error) {
+    if (error instanceof UniqueConstraintError) return mostrarError(409, "No se pudo registrar ese email.");
+    console.error("Error al registrar cuenta:", error);
+    return mostrarError(500, "No se pudo crear la cuenta.");
+  }
+}
+
 function cerrarSesion(req, res) {
   req.session.destroy((error) => {
     if (error) {
@@ -89,6 +128,8 @@ function cerrarSesion(req, res) {
 
 module.exports = {
   mostrarLogin,
+  mostrarRegistro,
+  procesarRegistro,
   procesarLogin,
   cerrarSesion,
 };

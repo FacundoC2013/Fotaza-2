@@ -1,0 +1,24 @@
+extends ../layout
+
+block contenido
+  .fotaza-auth-wrapper
+    .fotaza-auth-card
+      h1 Crear cuenta
+      if error
+        .alert.alert-danger= error
+      form(method="POST", action="/registro")
+        input(type="hidden", name="_csrf", value=csrfToken)
+        .mb-3
+          label.form-label(for="nombre") Nombre
+          input#nombre.form-control(name="nombre", value=datos.nombre, maxlength="100", autocomplete="given-name", required)
+        .mb-3
+          label.form-label(for="apellido") Apellido
+          input#apellido.form-control(name="apellido", value=datos.apellido, maxlength="100", autocomplete="family-name", required)
+        .mb-3
+          label.form-label(for="email") Email
+          input#email.form-control(type="email", name="email", value=datos.email, maxlength="150", autocomplete="email", required)
+        .mb-3
+          label.form-label(for="password") Contraseña
+          input#password.form-control(type="password", name="password", minlength="8", maxlength="72", autocomplete="new-password", required)
+        button.btn.btn-fotaza.w-100(type="submit") Crear cuenta
+      a.fotaza-link.d-inline-block.mt-3(href="/login") Iniciar sesión

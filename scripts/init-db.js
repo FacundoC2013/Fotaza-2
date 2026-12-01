@@ -1,51 +1,34 @@
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const mysql = require("mysql2/promise");
-require("dotenv").config();
-
-async function ejecutarArchivoSQL(connection, rutaArchivo) {
-  const sql = fs.readFileSync(rutaArchivo, "utf8");
-
-  console.log(`Ejecutando ${path.basename(rutaArchivo)}...`);
-  await connection.query(sql);
-  console.log(`${path.basename(rutaArchivo)} ejecutado correctamente.`);
-}
+const opcionesMysql = require("../src/config/mysql");
+require("dotenv").config({ quiet: true });
 
 async function inicializarBaseDeDatos() {
-  let connection;
-
-      try {
-      const usarSSL = process.env.DB_SSL === "true";
-
-    connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT),
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      multipleStatements: true,
-      ssl: usarSSL
-        ? {
-            rejectUnauthorized: false,
-          }
-        : undefined,
-    });
-
-    const schemaPath = path.join(__dirname, "..", "database", "schema.sql");
-    const seedPath = path.join(__dirname, "..", "database", "seed.sql");
-
-    await ejecutarArchivoSQL(connection, schemaPath);
-    await ejecutarArchivoSQL(connection, seedPath);
-
-    console.log("Base de datos inicializada correctamente.");
-  } catch (error) {
-    console.error("Error al inicializar la base de datos:");
-    console.error(error.message);
-    process.exit(1);
-  } finally {
-    if (connection) {
-      await connection.end();
+  const opciones = opcionesMysql();
+  if (!["localhost", "127.0.0.1", "::1"].includes(opciones.host) ||
+      process.env.DB_NAME !== "fotaza2" ||
+      process.env.NODE_ENV === "production" || process.env.RENDER === "true") {
+    throw new Error("db:init solo admite una base local nueva llamada fotaza2.");
+  }
+  const conexion = await mysql.createConnection({ ...opciones, multipleStatements: true });
+  try {
+    const [[{ total }]] = await conexion.execute(
+      "SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?",
+      ["fotaza2"]
+    );
+    if (Number(total)) throw new Error("fotaza2 ya contiene tablas. Usá las instrucciones de actualización del README.");
+    for (const archivo of ["schema.sql", "seed.sql"]) {
+      const sql = fs.readFileSync(path.join(__dirname, "../database", archivo), "utf8");
+      await conexion.query(sql);
+      console.log(archivo + " ejecutado correctamente.");
     }
+  } finally {
+    await conexion.end();
   }
 }
 
-inicializarBaseDeDatos();
+inicializarBaseDeDatos().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

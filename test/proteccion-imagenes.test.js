@@ -303,11 +303,13 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
       const [publica, privada] = imagenesCreadas;
       await verificar(publica.ruta_archivo, 200);
       await verificar(privada.ruta_archivo, 403);
-      await verificar(privada.ruta_archivo, 200, { headers: { Cookie: cookie } });
+      const marcada = await verificar(privada.ruta_archivo, 200, { headers: { Cookie: cookie } });
+      assert.equal(marcada.headers.get("content-type"), "image/webp");
+      assert.notDeepEqual(Buffer.from(await marcada.arrayBuffer()), imagen);
       const detalleAnonimo = await verificar("/publicaciones/42", 200);
       assert.ok(!(await detalleAnonimo.text()).includes(privada.ruta_archivo));
       const detalle = await verificar("/publicaciones/42", 200, { headers: { Cookie: cookie } });
-      assert.match(await detalle.text(), /Marca de prueba/);
+      assert.doesNotMatch(await detalle.text(), /fotaza-watermark/);
     } finally {
       for (const creada of imagenesCreadas) {
         await fs.unlink(path.join(carpeta, path.basename(creada.ruta_archivo)));

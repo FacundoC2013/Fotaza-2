@@ -1,8 +1,8 @@
 const { randomBytes, timingSafeEqual } = require("node:crypto");
 
 function prepararTokenCsrf(req, res, next) {
-  // Sin iniciar sesion, solo el formulario de login necesita un token.
-  if (req.method === "GET" && (req.session.usuario || req.path.toLowerCase().replace(/\/$/, "") === "/login")) {
+  const ruta = req.path.toLowerCase().replace(/\/$/, "");
+  if (req.method === "GET" && (req.session.usuario || ["/login", "/registro"].includes(ruta))) {
     // La sesion conserva el mismo token mientras no se regenere o se destruya.
     if (!req.session.csrfToken) {
       req.session.csrfToken = randomBytes(32).toString("hex");

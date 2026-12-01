@@ -1,7 +1,7 @@
 const express = require("express");
 const path = require("path");
 const session = require("express-session");
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const indexRoutes = require("./routes/index.routes");
 const authRoutes = require("./routes/auth.routes");
@@ -22,6 +22,8 @@ if (produccion && !process.env.SESSION_SECRET) {
 }
 if (enRender) app.set("trust proxy", 1);
 
+const duracionSesion = 8 * 60 * 60 * 1000;
+
 // Configuración de PUG
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
@@ -39,7 +41,7 @@ app.use(
     secret: process.env.SESSION_SECRET || "fotaza2_secret_desarrollo",
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: "lax", secure: produccion, maxAge: 8 * 60 * 60 * 1000 },
+    cookie: { httpOnly: true, sameSite: "lax", secure: produccion, maxAge: duracionSesion },
   })
 );
 

@@ -1,6 +1,8 @@
 const { sequelize, Imagen, Comentario, Valoracion, Publicacion } = require("../models");
 const { registrarNotificacion } = require("./notificacionController");
-const path = require("path");
+const path = require("node:path");
+const { imagenesSeed, imagenesSubidas } = require("../config/imagenes");
+const generarImagenMarcada = require("../config/marcaAgua");
 
 // Conserva las URLs existentes, pero autoriza cada entrega antes de leer el archivo.
 async function servirArchivoImagen(req, res) {
@@ -38,8 +40,20 @@ async function servirArchivoImagen(req, res) {
       return res.status(403).send("Acceso no permitido");
     }
 
+    const raiz = ruta.startsWith("/seed/") ? imagenesSeed : imagenesSubidas;
+    if (imagen.marca_agua) {
+      // La respuesta se genera antes de enviar headers. Si falla, el original queda privado.
+      try {
+        const marcada = await generarImagenMarcada(path.join(raiz, ruta.slice(1)), imagen.texto_marca_agua);
+        return res.type("image/webp").send(marcada);
+      } catch (error) {
+        if (error.code !== "ENOENT") console.error("Error al generar marca de agua:", error.message);
+        return res.status(404).send("Imagen no disponible");
+      }
+    }
+
     return res.sendFile(ruta.slice(1), {
-      root: path.join(__dirname, "../public/uploads/imagenes"),
+      root: raiz,
       dotfiles: "deny",
       cacheControl: false,
       lastModified: false,

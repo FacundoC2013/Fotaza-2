@@ -1,6 +1,7 @@
 const { randomUUID } = require("node:crypto");
-const { unlink, writeFile } = require("node:fs/promises");
+const { mkdir, unlink, writeFile } = require("node:fs/promises");
 const path = require("node:path");
+const { imagenesSubidas } = require("../config/imagenes");
 const { Op } = require("sequelize");
 const {
   sequelize,
@@ -318,6 +319,7 @@ async function guardarNuevaPublicacion(req, res) {
   const archivosEscritos = [];
   const extensiones = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
   try {
+    await mkdir(imagenesSubidas, { recursive: true });
     const id = await sequelize.transaction(async (transaction) => {
       const publicacion = await Publicacion.create({
         id_usuario: req.session.usuario.id_usuario,
@@ -330,7 +332,7 @@ async function guardarNuevaPublicacion(req, res) {
       }, { transaction });
       for (const imagen of imagenes) {
         const nombre = randomUUID() + extensiones[imagen.archivo.mimetype];
-        const archivo = path.join(__dirname, "../public/uploads/imagenes", nombre);
+        const archivo = path.join(imagenesSubidas, nombre);
         archivosEscritos.push(archivo);
         await writeFile(archivo, imagen.archivo.buffer);
         await Imagen.create({
