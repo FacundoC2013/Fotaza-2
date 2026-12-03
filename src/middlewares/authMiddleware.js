@@ -51,9 +51,10 @@ function requireAnonimo(req, res, next) {
 
 // Se usa despues de actualizarUsuarioSesion, con los roles permitidos como argumentos.
 function requireRol(...rolesPermitidos) {
-  return function (req, res, next) {
+  return function (req, res, next, responderError = null) {
     if (!req.session.usuario) return res.redirect("/login");
     if (!rolesPermitidos.includes(req.session.usuario.rol)) {
+      if (responderError) return responderError(res, 403);
       return res.status(403).send("No tiene permisos para acceder.");
     }
     next();

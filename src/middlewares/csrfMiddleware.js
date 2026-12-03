@@ -13,7 +13,7 @@ function prepararTokenCsrf(req, res, next) {
   next();
 }
 
-function verificarTokenCsrf(req, res, next) {
+function verificarTokenCsrf(req, res, next, responderError = null) {
   const esperado = req.session.csrfToken;
   const recibido = req.body?._csrf;
 
@@ -21,7 +21,12 @@ function verificarTokenCsrf(req, res, next) {
   if (!esperado || typeof recibido !== "string" || recibido.length !== 64 ||
       !/^[0-9a-f]{64}$/.test(recibido) ||
       !timingSafeEqual(Buffer.from(esperado, "hex"), Buffer.from(recibido, "hex"))) {
-    return res.status(403).send("Token CSRF inválido. Volvé a abrir el formulario e intentá de nuevo.");
+    const mensaje = "Token CSRF inválido. Volvé a abrir el formulario e intentá de nuevo.";
+    if (responderError) {
+      res.locals.csrfToken = esperado;
+      return responderError(res, 403, { mensaje });
+    }
+    return res.status(403).send(mensaje);
   }
 
   res.locals.csrfToken = esperado;
