@@ -12,4 +12,9 @@ module.exports = sequelize.define("DenunciaImagen", {
 }, {
   tableName: "denuncias_imagenes",
   timestamps: false,
+  indexes: [{
+    name: "uq_denuncias_imagenes_usuario_imagen",
+    unique: true,
+    fields: ["id_usuario", "id_imagen"],
+  }],
 });

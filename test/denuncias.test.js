@@ -184,11 +184,14 @@ test("denuncias y moderación por HTTP sin MySQL", async (t) => {
 
   await t.test("la primera denuncia válida bloquea edición y mantiene el detalle visible", async () => {
     await pedir(imagenUrl(1), 302);
-    await ver(imagenUrl(1), 403, 1);
+    const prohibida = await ver(imagenUrl(1), 403, 1);
+    assert.match(await prohibida.text(), /Solo podés denunciar imágenes de otras cuentas\./);
     await enviar(imagenUrl(1), 403, 1, justificacion);
     const formulario = await ver(imagenUrl(1), 200, 2);
     assert.equal(await extraerToken(formulario), sesiones.get(2).token);
-    await pedir(imagenUrl(1), 403, sesiones.get(2), justificacion);
+    const sinToken = await pedir(imagenUrl(1), 403, sesiones.get(2), justificacion);
+    assert.match(sinToken.headers.get("content-type"), /^text\/html/);
+    assert.match(await sinToken.text(), /Token CSRF inválido/);
     await enviar(imagenUrl(1), 400, 2, { descripcion: "Falta el motivo" });
     await enviar(imagenUrl(1), 400, 2, { motivo: "Otro", descripcion: "  " });
     assert.equal(DenunciaImagen.filas.length, 0);
@@ -197,8 +200,7 @@ test("denuncias y moderación por HTTP sin MySQL", async (t) => {
     await DenunciaImagen.create({ id_imagen: 3, id_usuario: 2, ...justificacion });
     await ver("/publicaciones/2/editar", 403, 1);
     await enviar("/publicaciones/2/editar", 403, 1);
-    await enviar(imagenUrl(1), 302, 2, justificacion);
-    await enviar(imagenUrl(1), 409, 2, justificacion);
+    await enviar(imagenUrl(1), 302, 7, justificacion);
     assert.equal(publicaciones.get(1).estado, "bloqueada_por_denuncia");
     assert.equal(publicaciones.get(1).permite_editar, false);
     assert.match(await (await ver("/publicaciones/1", 200, 1)).text(), /edición de esta publicación está bloqueada/);
@@ -206,12 +208,34 @@ test("denuncias y moderación por HTTP sin MySQL", async (t) => {
     await enviar("/publicaciones/1/editar", 403, 1);
   });
 
+  await t.test("un validador y otro usuario pueden denunciar la misma imagen", async () => {
+    await ver(imagenUrl(1), 200, 2);
+    await enviar(imagenUrl(1), 302, 2, justificacion);
+    const denuncias = DenunciaImagen.filas.filter((denuncia) => denuncia.id_imagen === "1");
+    assert.deepEqual(denuncias.map((denuncia) => denuncia.id_usuario), [7, 2]);
+    assert.ok(denuncias.every((denuncia) => denuncia.estado === "pendiente"));
+  });
+
+  await t.test("el validador no puede volver a denunciar esa imagen y puede regresar a la publicación", async () => {
+    const cantidad = DenunciaImagen.filas.length;
+    const formulario = await ver(imagenUrl(1), 409, 7);
+    const respuesta = await enviar(imagenUrl(1), 409, 7, justificacion);
+    for (const res of [formulario, respuesta]) {
+      assert.match(res.headers.get("content-type"), /^text\/html/);
+      const html = await res.text();
+      assert.match(html, /Ya denunciaste esta imagen\./);
+      assert.match(html, /href="\/publicaciones\/1">Volver a la publicación/);
+    }
+    assert.equal(DenunciaImagen.filas.length, cantidad);
+  });
+
   await t.test("la cola exige cuatro personas en la misma imagen y permite desestimar", async () => {
-    for (const usuario of [3, 4]) await enviar(imagenUrl(1), 302, usuario, justificacion);
+    await enviar(imagenUrl(1), 302, 3, justificacion);
     await enviar(imagenUrl(2), 302, 5, justificacion);
     assert.doesNotMatch(await (await ver(cola, 200, 7)).text(), /Foto 1/);
-    await enviar(caso(1), 409, 7, { accion: "desestimar" });
-    await enviar(imagenUrl(1), 302, 5, justificacion);
+    const sinUmbral = await enviar(caso(1), 409, 7, { accion: "desestimar" });
+    assert.match(await sinUmbral.text(), /href="\/denuncias\/validador">Volver a la cola de moderación/);
+    await enviar(imagenUrl(1), 302, 4, justificacion);
     const html = await (await ver(cola, 200, 7)).text();
     assert.match(html, /Foto 1/);
     assert.match(html, /href="\/denuncias\/validador">Cola de moderación/);
