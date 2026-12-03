@@ -12,7 +12,7 @@ block contenido
     input(type="hidden", name="_csrf", value=csrfToken)
     +camposPublicacion(datos)
 
-    p.text-muted Podés agregar hasta cinco imágenes JPG, PNG o WEBP de hasta 2 MB cada una.
+    p.fotaza-muted-light Podés agregar hasta cinco imágenes JPG, PNG o WEBP de hasta 2 MB cada una.
     each indice in [0, 1, 2, 3, 4]
       - const imagen = imagenes["i" + indice] || {}
       details.card.mb-3(open=indice === 0 || Boolean(imagen.titulo))

@@ -3,13 +3,13 @@ extends ../layout
 block contenido
   a.btn.btn-outline-secondary.mb-3(href="/intereses") Volver a conversaciones
   h1.mb-3= titulo
-  p
-    a.fotaza-link(href="/publicaciones/" + interes.imagen.id_publicacion)= interes.imagen.titulo || interes.imagen.publicacion.titulo
-  p
+  p.fotaza-muted-light
+    a.fotaza-link.fotaza-link-light(href="/publicaciones/" + interes.imagen.id_publicacion)= interes.imagen.titulo || interes.imagen.publicacion.titulo
+  p.fotaza-muted-light
     each persona, indice in [interes.interesado, interes.imagen.publicacion.autor]
       if indice
         = " y "
-      a.fotaza-link(href="/usuarios/" + persona.id_usuario)= persona.nombre + " " + persona.apellido
+      a.fotaza-link.fotaza-link-light(href="/usuarios/" + persona.id_usuario)= persona.nombre + " " + persona.apellido
 
   if !mensajes.length
     p.fotaza-muted Todavía no hay mensajes.
@@ -25,7 +25,7 @@ block contenido
   if interes.estado === "abierto"
     form.mt-3(method="POST", action="/intereses/" + interes.id_interes)
       input(type="hidden", name="_csrf", value=csrfToken)
-      label.form-label(for="texto") Mensaje
+      label.form-label.fotaza-text-light(for="texto") Mensaje
       textarea#texto.form-control.mb-2(name="texto", rows="4", maxlength="2000", required)
       button.btn.btn-fotaza(type="submit") Enviar mensaje
   else

@@ -2,7 +2,7 @@ extends ../layout
 
 mixin relacion(intereses, recibidos)
   if !intereses.length
-    p.fotaza-muted No hay intereses para mostrar.
+    p.fotaza-muted.fotaza-muted-light No hay intereses para mostrar.
   each interes in intereses
     - const persona = recibidos ? interes.interesado : interes.imagen.publicacion.autor
     .card.mb-3
@@ -19,8 +19,8 @@ block contenido
   h1.mb-4= titulo
   .row.g-4
     section.col-md-6
-      h2.h5 Recibidos
+      h2.h5.fotaza-text-light Recibidos
       +relacion(recibidos, true)
     section.col-md-6
-      h2.h5 Enviados
+      h2.h5.fotaza-text-light Enviados
       +relacion(enviados, false)

@@ -10,8 +10,15 @@ router.post("/:id/comentarios", verificarTokenCsrf, requireLogin, imagenControll
 router.post("/:id/valoraciones", verificarTokenCsrf, requireLogin, imagenController.valorarImagen);
 router.post(
   "/:id/comentarios/estado",
-  verificarTokenCsrf,
-  requireLogin,
+  (req, res, next) => {
+    if (!req.session.usuario) {
+      return imagenController.responderErrorEstadoComentarios(res, 403,
+        "Iniciá sesión para cambiar el estado de los comentarios de tus imágenes.");
+    }
+    return verificarTokenCsrf(req, res, next, (res, estado) =>
+      imagenController.responderErrorEstadoComentarios(res, estado,
+        "No pudimos validar el formulario. Volvé a abrir la publicación e intentá de nuevo."));
+  },
   imagenController.cambiarEstadoComentarios
 );
 module.exports = router;

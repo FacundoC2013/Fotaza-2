@@ -11,6 +11,8 @@
 
   --text: #111827;
   --muted: #6b7280;
+  --text-on-dark: #f9fafb;
+  --muted-on-dark: #d1d5db;
 
   --accent: #e85d3f;
   --accent-dark: #c2412d;
@@ -256,13 +258,13 @@ a {
   font-weight: 850;
   letter-spacing: -0.3px;
   margin-bottom: 20px;
-  color: #f9fafb;
 }
 
-
-.fotaza-filter-panel + .fotaza-section-title,
-.fotaza-applied-filters + .fotaza-section-title {
-  color: #f9fafb;
+.fotaza-section-title,
+.fotaza-content > h1,
+.fotaza-grid-heading,
+.fotaza-text-light {
+  color: var(--text-on-dark);
 }
 
 
@@ -334,7 +336,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
+  color: #4b5563;
   background: #e5e7eb;
 }
 
@@ -358,6 +360,13 @@ a {
 .fotaza-muted {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.fotaza-content > .fotaza-muted,
+.fotaza-detail-header .fotaza-muted,
+.fotaza-profile-header .fotaza-muted,
+.fotaza-muted-light {
+  color: var(--muted-on-dark);
 }
 
 .fotaza-license {
@@ -391,6 +400,16 @@ a {
 
 .fotaza-link:hover {
   color: var(--accent-dark);
+}
+
+.fotaza-detail-header .fotaza-link,
+.fotaza-link-light {
+  color: var(--muted-on-dark);
+}
+
+.fotaza-detail-header .fotaza-link:hover,
+.fotaza-link-light:hover {
+  color: var(--text-on-dark);
 }
 
 
@@ -696,6 +715,10 @@ a {
   border-radius: 24px;
   padding: 28px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+
+.fotaza-auth-card .fotaza-eyebrow {
+  color: var(--muted);
 }
 
 .fotaza-auth-card h1 {

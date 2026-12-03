@@ -6,7 +6,7 @@ block contenido
     a.btn.btn-outline-secondary.mb-3(href="/colecciones") Volver a mis colecciones
   h1.mb-3= titulo
   if coleccion && coleccion.descripcion
-    p= coleccion.descripcion
+    p.fotaza-muted-light= coleccion.descripcion
   if !entradas.length
     p.fotaza-muted No hay publicaciones guardadas disponibles.
   each entrada in entradas

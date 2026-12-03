@@ -145,16 +145,25 @@ async function valorarImagen(req, res) {
   }
 }
 
+function responderErrorEstadoComentarios(res, estado, mensaje, idPublicacion) {
+  return res.status(estado).render("denuncias/error", {
+    titulo: "No se pudo cambiar el estado de los comentarios",
+    mensaje,
+    volver: idPublicacion ? "/publicaciones/" + idPublicacion : "/",
+    textoVolver: idPublicacion ? "Volver a la publicación" : "Volver al inicio",
+  });
+}
+
 async function cambiarEstadoComentarios(req, res) {
   const idImagen = Number(req.params.id);
   const idUsuario = Number(req.session.usuario.id_usuario);
-  if (!idImagen) return res.status(400).send("ID de imagen inválido");
+  if (!idImagen) return responderErrorEstadoComentarios(res, 400, "ID de imagen inválido.");
 
   try {
     const resultado = await modificarImagenDisponible(idImagen, async (imagen, publicacion, transaction) => {
       const idPublicacion = publicacion.id_publicacion;
       if (Number(publicacion.id_usuario) !== idUsuario) {
-        return { idPublicacion, error: "Solo el autor puede cambiar el estado de los comentarios." };
+        return { estado: 403, idPublicacion };
       }
       imagen.comentarios_abiertos = !imagen.comentarios_abiertos;
       await imagen.save({ transaction });
@@ -162,6 +171,13 @@ async function cambiarEstadoComentarios(req, res) {
         ? "Comentarios abiertos correctamente." : "Comentarios cerrados correctamente.";
       return { idPublicacion, exito };
     });
+    if (resultado.estado === 403) {
+      return responderErrorEstadoComentarios(res, 403,
+        "Solo el autor puede cambiar el estado de los comentarios.", resultado.idPublicacion);
+    }
+    if (resultado.estado === 404) {
+      return responderErrorEstadoComentarios(res, 404, "Imagen no encontrada.");
+    }
     return volverAlDetalle(res, resultado);
   } catch (error) {
     console.error("Error al cambiar estado de comentarios:", error);
@@ -175,4 +191,5 @@ module.exports = {
   comentarImagen,
   valorarImagen,
   cambiarEstadoComentarios,
+  responderErrorEstadoComentarios,
 };

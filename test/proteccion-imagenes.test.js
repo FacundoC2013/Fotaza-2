@@ -33,7 +33,9 @@ const rutas = [
 const imagen = (id) => ({
   id_imagen: id, id_publicacion: 1, titulo: "Imagen de prueba",
   ruta_archivo: rutas[id - 1], licencia: id === 1 ? "sin_copyright" : "con_copyright",
-  comentarios_abiertos: comentariosAbiertos, comentarios: [], valoraciones: [],
+  comentarios_abiertos: comentariosAbiertos,
+  comentarios: [{ id_comentario: 1, id_usuario: 1, texto: "Comentario público de prueba" }],
+  valoraciones: [],
   publicacion: { id_usuario: 1, estado, permite_editar: permiteEditar },
   async save() { comentariosAbiertos = this.comentarios_abiertos; escrituras++; },
 });
@@ -450,13 +452,48 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
     const visitante = await (await verificar("/", 200)).text();
     assert.doesNotMatch(visitante, /Crear publicación|Cola de moderación/);
   });
+  await t.test("el invitado lee comentarios públicos sin controles ni permisos de administración", async () => {
+    const detalle = await verificar("/publicaciones/1", 200);
+    const html = await detalle.text();
+    assert.match(html, /Comentario público de prueba/);
+    assert.doesNotMatch(html, /comentarios\/estado|Cerrar comentarios|Abrir comentarios/);
+
+    const antes = escrituras;
+    const ruta = "/imagenes/1/comentarios/estado";
+    const sinSesion = await verificar(ruta, 403, { method: "POST" });
+    const invitado = await abrirSesion();
+    const conToken = await verificar(ruta, 403, {
+      method: "POST", headers: { Cookie: invitado.cookie },
+      body: new URLSearchParams({ _csrf: invitado.token }),
+    });
+    for (const respuesta of [sinSesion, conToken]) {
+      const html = await respuesta.text();
+      assert.match(html, /role="alert">Iniciá sesión/);
+      assert.match(html, /href="\/">Volver al inicio/);
+    }
+    assert.equal(escrituras, antes);
+  });
+
   await t.test("autor conserva cierre, reapertura y comentario; valoración propia bloqueada", async () => {
     const options = { method: "POST", headers: { Cookie: cookie,
       "Content-Type": "application/x-www-form-urlencoded" } };
-    await enviarFormulario("/imagenes/1/comentarios/estado", 302, options);
+    const ruta = "/imagenes/1/comentarios/estado";
+    const detalle = () => verificar("/publicaciones/1", 200, { headers: options.headers });
+    assert.match(await (await detalle()).text(), /action="\/imagenes\/1\/comentarios\/estado".*Cerrar comentarios/);
+    const sinToken = await verificar(ruta, 403, options);
+    const error = await sinToken.text();
+    assert.match(error, /role="alert">No pudimos validar el formulario/);
+    assert.match(error, /Volver al inicio/);
+    assert.equal(comentariosAbiertos, true);
+    await enviarFormulario(ruta, 302, options);
     assert.equal(comentariosAbiertos, false);
+    assert.match(await (await detalle()).text(), /action="\/imagenes\/1\/comentarios\/estado".*Abrir comentarios/);
+    const invitado = await verificar("/publicaciones/1", 200);
+    const html = await invitado.text();
+    assert.match(html, /Comentario público de prueba/);
+    assert.doesNotMatch(html, /comentarios\/estado|Abrir comentarios/);
     await enviarFormulario("/imagenes/1/comentarios", 403, { ...options, body: "texto=Prueba" });
-    await enviarFormulario("/imagenes/1/comentarios/estado", 302, options);
+    await enviarFormulario(ruta, 302, options);
     assert.equal(comentariosAbiertos, true);
     await enviarFormulario("/imagenes/1/comentarios", 302, { ...options, body: "texto=Prueba" });
     const antes = escrituras;
@@ -508,7 +545,12 @@ test("protección HTTP y renderizado sin base de datos", async (t) => {
     const options = { method: "POST", headers: { Cookie: otraCookie,
       "Content-Type": "application/x-www-form-urlencoded" } };
     let antes = escrituras;
-    await enviarFormulario("/imagenes/1/comentarios/estado", 302, options);
+    const detalle = await verificar("/publicaciones/1", 200, { headers: options.headers });
+    assert.doesNotMatch(await detalle.text(), /comentarios\/estado|Cerrar comentarios|Abrir comentarios/);
+    const prohibida = await enviarFormulario("/imagenes/1/comentarios/estado", 403, options);
+    const error = await prohibida.text();
+    assert.match(error, /role="alert">Solo el autor puede cambiar el estado de los comentarios/);
+    assert.match(error, /href="\/publicaciones\/1">Volver a la publicación/);
     assert.equal(escrituras, antes);
     await enviarFormulario("/imagenes/1/valoraciones", 302, { ...options, body: "puntaje=5" });
     assert.equal(escrituras, antes + 1);

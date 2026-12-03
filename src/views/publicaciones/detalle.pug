@@ -120,7 +120,7 @@ block contenido
                     span.ms-2 Abiertos
                   else
                     span.ms-2 Cerrados
-                    if usuario && publicacion.esAutor
+                if usuario && publicacion.esAutor
                   form.mt-2(method="POST", action=`/imagenes/${imagen.id_imagen}/comentarios/estado`)
                     input(type="hidden", name="_csrf", value=csrfToken)
                     if imagen.comentarios_abiertos
