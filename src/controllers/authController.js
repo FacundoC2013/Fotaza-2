@@ -53,7 +53,7 @@ async function procesarLogin(req, res) {
       });
     }
 
-    // El nuevo identificador evita reutilizar la sesion anterior al login.
+    
     await new Promise((resolve, reject) => {
       req.session.regenerate((error) => error ? reject(error) : resolve());
     });

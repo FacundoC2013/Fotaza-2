@@ -24,16 +24,15 @@ if (enRender) app.set("trust proxy", 1);
 
 const duracionSesion = 8 * 60 * 60 * 1000;
 
-// Configuración de PUG
+
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
-// Middlewares para leer datos de formularios y JSON
+
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// Configuración de sesiones
-// CSS es publico y no necesita consultar la cuenta.
+
 app.use("/css", express.static(path.join(__dirname, "public/css")));
 
 app.use(
@@ -47,14 +46,14 @@ app.use(
 
 app.use(actualizarUsuarioSesion);
 
-// Middleware propio para que todas las vistas PUG sepan si hay usuario logueado
+
 app.use((req, res, next) => {
   res.locals.usuario = req.session.usuario || null;
   res.locals.rutaActual = req.path;
   next();
 });
 
-// Los uploads siempre pasan por la comprobacion de sesion y permisos.
+
 app.use("/uploads/imagenes", servirArchivoImagen);
 
 // Rutas

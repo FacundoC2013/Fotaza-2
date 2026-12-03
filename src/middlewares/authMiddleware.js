@@ -1,6 +1,6 @@
 const { Usuario, Rol } = require("../models");
 
-// Se ejecuta antes de las rutas, incluso las que muestran imagenes con copyright.
+
 async function actualizarUsuarioSesion(req, res, next) {
   if (!req.session.usuario) {
     return next();
@@ -49,7 +49,7 @@ function requireAnonimo(req, res, next) {
   next();
 }
 
-// Se usa despues de actualizarUsuarioSesion, con los roles permitidos como argumentos.
+
 function requireRol(...rolesPermitidos) {
   return function (req, res, next, responderError = null) {
     if (!req.session.usuario) return res.redirect("/login");

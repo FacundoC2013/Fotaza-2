@@ -12,7 +12,7 @@ function fileFilter(req, file, cb) {
 }
 
 const upload = multer({
-  // La imagen queda en memoria hasta que se comprueba el token CSRF.
+ 
   storage: multer.memoryStorage(),
   fileFilter,
   limits: {

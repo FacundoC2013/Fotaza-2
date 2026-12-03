@@ -4,7 +4,7 @@ const path = require("node:path");
 const { imagenesSeed, imagenesSubidas } = require("../config/imagenes");
 const generarImagenMarcada = require("../config/marcaAgua");
 
-// Conserva las URLs existentes, pero autoriza cada entrega antes de leer el archivo.
+
 async function servirArchivoImagen(req, res) {
   res.set("Cache-Control", "private, no-store");
   res.set("X-Content-Type-Options", "nosniff");
@@ -21,7 +21,7 @@ async function servirArchivoImagen(req, res) {
     return res.status(400).send("Ruta inválida");
   }
 
-  // Solo archivos de imagen en la carpeta de uploads o su subcarpeta seed.
+  // Solo archivos de imageeen   
   if (!/^\/(?:seed\/)?[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(ruta)) {
     return res.status(404).send("Imagen no encontrada");
   }
@@ -42,7 +42,7 @@ async function servirArchivoImagen(req, res) {
 
     const raiz = ruta.startsWith("/seed/") ? imagenesSeed : imagenesSubidas;
     if (imagen.marca_agua) {
-      // La respuesta se genera antes de enviar headers. Si falla, el original queda privado.
+      
       try {
         const marcada = await generarImagenMarcada(path.join(raiz, ruta.slice(1)), imagen.texto_marca_agua);
         return res.type("image/webp").send(marcada);
@@ -69,7 +69,7 @@ async function servirArchivoImagen(req, res) {
   }
 }
 
-// Las interacciones y la baja toman el mismo bloqueo antes de escribir.
+
 async function modificarImagenDisponible(idImagen, guardar) {
   const referencia = await Imagen.findByPk(idImagen);
   if (!referencia) return { estado: 404 };
